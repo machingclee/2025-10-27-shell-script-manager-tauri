@@ -14,6 +14,8 @@ const SECTIONS: ShortcutSection[] = [
     {
         title: "Global",
         rows: [
+            { keys: ["⌘", "P"], description: "Focus search" },
+            { keys: ["Esc"], description: "Clear search text and unfocus" },
             { keys: ["⌘", "⌥", "I"], description: "Open DevTools" },
         ],
     },

@@ -9,11 +9,15 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
   <title>${scriptName}</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 860px; margin: 40px auto; padding: 0 24px; background: #ffffff; color: #1f2328; line-height: 1.7; }
-    #toc-sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 320px; display: none; flex-direction: column; background: rgba(255,255,255,0.85); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); border-right: 1px solid rgba(0,0,0,0.10); box-shadow: 0 2px 8px rgba(0,0,0,0.08); z-index: 20; overflow: hidden; }
+    html, body { height: 100%; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #ffffff; color: #1f2328; line-height: 1.7; overflow: hidden; }
+    #page { display: flex; flex-direction: row; height: 100%; min-height: 0; overflow: hidden; }
+    #md-content { flex: 1; min-width: 0; height: 100%; overflow-y: auto; }
+    #md-content-inner { max-width: 860px; margin: 40px auto; padding: 0 24px; }
+    #toc-sidebar { flex-shrink: 0; width: 320px; height: 100%; display: none; flex-direction: column; background: #ffffff; border-right: 1px solid rgba(0,0,0,0.10); overflow: hidden; }
     #toc-sidebar.toc-open, #toc-sidebar.toc-collapsed { display: flex; }
     #toc-sidebar-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; flex-shrink: 0; border-bottom: 1px solid rgba(0,0,0,0.08); cursor: pointer; }
-    #toc-sidebar.toc-collapsed { width: auto; bottom: auto; }
+    #toc-sidebar.toc-collapsed { width: auto !important; height: auto; align-self: flex-start; background: transparent; border-right: none; }
     #toc-sidebar.toc-collapsed #toc-sidebar-head { border-bottom: none; }
     #toc-sidebar-head:hover { background: rgba(150,150,150,0.40); }
     #toc-sidebar-toggle { display: flex; background: transparent; border: none; padding: 2px 4px; line-height: 1; color: rgb(50,50,50); pointer-events: none; }
@@ -63,6 +67,34 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
     summary { cursor: pointer; user-select: none; }
     details[open] > summary { margin-bottom: 0.4em; }
     pre code.hljs { background: transparent; padding: 0; font-size: 0.9em; }
+    .code-block { position: relative; margin-top: 0.5em; margin-bottom: 0.5em; }
+    .code-block > pre { margin-top: 0; margin-bottom: 0; padding-right: 72px; }
+    .code-copy-btn {
+      position: absolute; top: 6px; right: 6px; z-index: 2;
+      appearance: none; -webkit-appearance: none;
+      border: 1px solid #d0d7de; background: rgba(255,255,255,0.92); color: #1f2328;
+      border-radius: 4px; padding: 4px 6px; cursor: pointer;
+      font: 500 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .code-copy-btn:hover { background: #f3f4f6; }
+    #code-ctx {
+      position: fixed; z-index: 40; min-width: 196px;
+      background: #fff; border: 1px solid #d0d7de; border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12); padding: 4px;
+    }
+    #code-ctx button {
+      display: block; width: 100%; text-align: left; background: transparent;
+      border: none; border-radius: 4px; padding: 6px 10px; cursor: pointer;
+      font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #1f2328;
+    }
+    #code-ctx button:hover { background: #f6f8fa; }
+    #code-ctx .code-ctx-sep { border-top: 1px solid #d0d7de; margin: 4px 2px; }
+    .code-copied-note {
+      position: fixed; right: 16px; bottom: 16px; z-index: 50;
+      background: #16a34a; color: #fff; border-radius: 6px; padding: 8px 12px;
+      font: 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
     blockquote { border-left: 4px solid #d0d7de; margin-left: 0; padding-left: 1em; color: #57606a; }
     table { border-collapse: collapse; width: 100%; margin-top: 0.5em; margin-bottom: 0.5em; }
     th, td { border: 1px solid #d0d7de; padding: 8px 12px; }
@@ -88,7 +120,12 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
       color: white;
     }
     @media print {
+      html, body { height: auto; overflow: visible; }
+      #page { display: block; height: auto; overflow: visible; }
+      #md-content { height: auto; overflow: visible; }
+      #toc-sidebar { display: none !important; }
       body { font-size: 12px; }
+      .code-copy-btn, #code-ctx, .code-copied-note { display: none !important; }
       input[type="checkbox"] {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
@@ -97,21 +134,27 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
   </style>
 </head>
 <body>
-  <aside id="toc-sidebar">
-    <div id="toc-sidebar-head" role="button" title="Hide contents" aria-pressed="true" aria-label="Hide contents">
-      <span id="toc-sidebar-toggle">
-        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/></svg>
-      </span>
-      <span id="toc-sidebar-title">Contents</span>
-    </div>
-    <div id="toc-sidebar-body">
-      <div id="toc-sidebar-scroll"></div>
-      <div id="toc-sidebar-thumb" hidden></div>
-      <div id="toc-sidebar-resize" title="Drag to resize"></div>
-    </div>
-  </aside>
-  <h1 style="margin-top:0">${scriptName}</h1>
-  ${bodyHtml}
+  <div id="page">
+    <aside id="toc-sidebar">
+      <div id="toc-sidebar-head" role="button" title="Hide contents" aria-pressed="true" aria-label="Hide contents">
+        <span id="toc-sidebar-toggle">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/></svg>
+        </span>
+        <span id="toc-sidebar-title">Contents</span>
+      </div>
+      <div id="toc-sidebar-body">
+        <div id="toc-sidebar-scroll"></div>
+        <div id="toc-sidebar-thumb" hidden></div>
+        <div id="toc-sidebar-resize" title="Drag to resize"></div>
+      </div>
+    </aside>
+    <main id="md-content">
+      <div id="md-content-inner">
+        <h1 style="margin-top:0">${scriptName}</h1>
+        ${bodyHtml}
+      </div>
+    </main>
+  </div>
 </body>
 <script>
   document.querySelectorAll('img').forEach(function(img) {
@@ -160,17 +203,19 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
     _printBacks = [];
   });
 
-  // Floating contents sidebar: appears once the page is scrolled, built from the
-  // document's own headings so it does not depend on an inline [TOC] block.
+  // Contents column sits beside the document, in the same row as the preview.
+  // It appears once the document is scrolled, built from the document's own
+  // headings so it does not depend on an inline [TOC] block.
   (function() {
     var sidebar = document.getElementById('toc-sidebar');
+    var content = document.getElementById('md-content');
     var scroll = document.getElementById('toc-sidebar-scroll');
     var thumb = document.getElementById('toc-sidebar-thumb');
     var toggle = document.getElementById('toc-sidebar-head');
     var title = document.getElementById('toc-sidebar-title');
     var body = document.getElementById('toc-sidebar-body');
     var resize = document.getElementById('toc-sidebar-resize');
-    if (!sidebar || !scroll || !thumb || !toggle || !resize) return;
+    if (!sidebar || !content || !scroll || !thumb || !toggle || !resize) return;
 
     var headingNodes = document.querySelectorAll('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]');
     var headings = [];
@@ -213,10 +258,11 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
 
     function applyState() {
       // With an inline contents block, wait until its bottom edge has scrolled
-      // past the top of the viewport. Otherwise show on any scroll.
+      // past the top of the document pane. Otherwise show on any scroll.
+      var containerTop = content.getBoundingClientRect().top;
       var scrolledOut = inline
-        ? inline.getBoundingClientRect().bottom < 0
-        : window.scrollY > 0;
+        ? inline.getBoundingClientRect().bottom - containerTop < 0
+        : content.scrollTop > 0;
       // A manual hide stays hidden. Scrolling the contents away must not open it.
       var show = scrolledOut && enabled;
       sidebar.classList.toggle('toc-open', show);
@@ -232,7 +278,7 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
       var ACTIVE_LEAD = 100;
       var activeId = null;
       for (var i = 0; i < headings.length; i++) {
-        if (headings[i].getBoundingClientRect().top <= ACTIVE_LEAD) activeId = headings[i].id;
+        if (headings[i].getBoundingClientRect().top - containerTop <= ACTIVE_LEAD) activeId = headings[i].id;
         else break;
       }
       var previous = scroll.querySelector('li.toc-active');
@@ -263,6 +309,7 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
     }
 
     scroll.addEventListener('scroll', updateThumb, { passive: true });
+    content.addEventListener('scroll', applyState, { passive: true });
     // Scroll events are not delivered reliably in every browser that opens
     // these files, so poll the geometry directly. The update is idempotent.
     setInterval(applyState, 150);
@@ -304,6 +351,119 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
     });
 
     applyState();
+  })();
+
+  // Copy button on every fenced block. sh/bash blocks also get Execute actions,
+  // which hand the command back to the app through its URL scheme.
+  (function() {
+    function isShellCode(code) {
+      var classes = (code.className || "").split(/\\s+/);
+      for (var i = 0; i < classes.length; i++) {
+        var lang = classes[i].toLowerCase().replace(/^(language|lang)-/, "");
+        if (lang === "sh" || lang === "bash") return true;
+      }
+      return false;
+    }
+    function blockText(code) {
+      return (code.textContent || "").replace(/\\n$/, "");
+    }
+    function flashCopied(button) {
+      if (button) {
+        var prev = button.textContent;
+        button.textContent = "Copied";
+        setTimeout(function() { button.textContent = prev; }, 1500);
+        return;
+      }
+      var note = document.createElement("div");
+      note.className = "code-copied-note";
+      note.textContent = "Copied";
+      document.body.appendChild(note);
+      setTimeout(function() { note.remove(); }, 1200);
+    }
+    function copyText(text, button) {
+      function ok() { flashCopied(button); }
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); ok(); } catch (e) {}
+        ta.remove();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+    function openShellLink(mode, text) {
+      window.location.href = "tauri-shellscript-manager://exec?mode=" +
+        encodeURIComponent(mode) + "&command=" + encodeURIComponent(text);
+    }
+
+    var menu = document.createElement("div");
+    menu.id = "code-ctx";
+    menu.hidden = true;
+    document.body.appendChild(menu);
+    function hideMenu() { menu.hidden = true; }
+    function showMenu(x, y, text) {
+      menu.innerHTML = "";
+      function item(label, fn) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = label;
+        b.addEventListener("click", function(ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          hideMenu();
+          fn();
+        });
+        menu.appendChild(b);
+      }
+      item("Copy", function() { copyText(text, null); });
+      var sep = document.createElement("div");
+      sep.className = "code-ctx-sep";
+      menu.appendChild(sep);
+      item("Execute", function() { openShellLink("run", text); });
+      item("Execute in new shell", function() { openShellLink("shell", text); });
+      menu.hidden = false;
+      var left = Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8));
+      var top = Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8));
+      menu.style.left = left + "px";
+      menu.style.top = top + "px";
+    }
+    document.addEventListener("click", hideMenu);
+    document.addEventListener("keydown", function(e) { if (e.key === "Escape") hideMenu(); });
+    window.addEventListener("scroll", hideMenu, true);
+
+    document.querySelectorAll("pre").forEach(function(pre) {
+      var code = pre.querySelector("code");
+      if (!code || pre.parentElement && pre.parentElement.classList.contains("code-block")) return;
+      var wrap = document.createElement("div");
+      wrap.className = "code-block";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "code-copy-btn";
+      btn.textContent = "Copy";
+      btn.title = "Copy";
+      btn.addEventListener("click", function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        hideMenu();
+        copyText(blockText(code), btn);
+      });
+      wrap.appendChild(btn);
+      if (!isShellCode(code)) return;
+      wrap.addEventListener("contextmenu", function(e) {
+        e.preventDefault();
+        showMenu(e.clientX, e.clientY, blockText(code));
+      });
+    });
   })();
 </script>
 </html>`;

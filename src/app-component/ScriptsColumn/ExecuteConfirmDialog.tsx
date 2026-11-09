@@ -14,6 +14,8 @@ interface ExecuteConfirmDialogProps {
     scriptName: string;
     scriptCommand: string;
     onConfirm: () => void;
+    message?: string;
+    confirmLabel?: string;
 }
 
 export default function ExecuteConfirmDialog({
@@ -22,6 +24,8 @@ export default function ExecuteConfirmDialog({
     scriptName,
     scriptCommand,
     onConfirm,
+    message = "Are you sure you want to execute this script?",
+    confirmLabel = "Execute",
 }: ExecuteConfirmDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -37,9 +41,7 @@ export default function ExecuteConfirmDialog({
                         {scriptCommand}
                     </pre>
                 </div>
-                <p className="text-sm text-neutral-400">
-                    Are you sure you want to execute this script?
-                </p>
+                <p className="text-sm text-neutral-400">{message}</p>
                 <DialogFooter className="gap-2">
                     <Button
                         variant="outline"
@@ -50,12 +52,12 @@ export default function ExecuteConfirmDialog({
                     </Button>
                     <Button
                         onClick={() => {
-                            onOpenChange(false);
                             onConfirm();
+                            onOpenChange(false);
                         }}
                         className="bg-blue-600 hover:bg-blue-500 text-white"
                     >
-                        Execute
+                        {confirmLabel}
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -1726,12 +1726,15 @@ fn setup_macos_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
     let copy = PredefinedMenuItem::copy(app, None)?;
     let paste = PredefinedMenuItem::paste(app, None)?;
     let select_all = PredefinedMenuItem::select_all(app, None)?;
+    let focus_search = MenuItemBuilder::with_id("focus_search", "Focus Search")
+        .accelerator("Cmd+P")
+        .build(app)?;
 
     let edit_menu = Submenu::with_items(
         app,
         "Edit",
         true,
-        &[&undo, &redo_item, &cut, &copy, &paste, &select_all],
+        &[&undo, &redo_item, &cut, &copy, &paste, &select_all, &focus_search],
     )?;
 
     // View menu
@@ -1773,6 +1776,15 @@ fn setup_menu_handlers(app: &tauri::App) {
             if let Some(window) = app.get_webview_window("main") {
                 window.emit("toggle-dark-mode", ()).unwrap_or_else(|e| {
                     eprintln!("Failed to emit toggle-dark-mode event: {}", e);
+                });
+            }
+        }
+
+        if event.id() == "focus_search" {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_focus();
+                window.emit("focus-search", ()).unwrap_or_else(|e| {
+                    eprintln!("Failed to emit focus-search event: {}", e);
                 });
             }
         }

@@ -9,11 +9,19 @@ import rehypeRaw from "rehype-raw";
 import { Box } from "@mui/material";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { isExternalHref, openExternalLink } from "@/lib/openExternalLink";
-import { Sun, Moon, Presentation, ChevronRight, ChevronLeft, ListTree } from "lucide-react";
+import { Sun, Moon, Presentation, ChevronRight, ChevronLeft, ListTree, Copy, Check, Play, Terminal } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setPreviewDarkMode } from "@/store/slices/appSlice";
 import { remarkItemReference } from "@/lib/remarkItemReference";
+import { runShellBlock } from "@/lib/runShellBlock";
 import ItemReference from "./ItemReference";
+import {
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuItem,
+    ContextMenuSeparator,
+    ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import OverlayScrollbar from "@/components/ui/overlay-scrollbar";
 import * as monaco from "monaco-editor";
 import type { editor as MonacoEditorNS } from "monaco-editor";
@@ -431,6 +439,127 @@ function TableOfContents({
     );
 }
 
+function classNamesOf(value: unknown): string[] {
+    if (Array.isArray(value)) return value.flatMap((item) => String(item).split(/\s+/));
+    if (typeof value === "string") return value.split(/\s+/);
+    return [];
+}
+
+/** True for fenced blocks tagged `sh` or `bash` (`language-sh`, `lang-bash`, …). */
+function isShellFenceClass(value: unknown): boolean {
+    return classNamesOf(value).some((name) => {
+        const lang = name.toLowerCase().replace(/^(language|lang)-/, "");
+        return lang === "sh" || lang === "bash";
+    });
+}
+
+function hastText(node: any): string {
+    if (!node) return "";
+    if (node.type === "text" || node.type === "raw") return node.value ?? "";
+    if (Array.isArray(node.children)) return node.children.map(hastText).join("");
+    return "";
+}
+
+/** Fence text without the trailing newline the markdown parser adds. */
+function fenceText(node: any): string {
+    return hastText(node).replace(/\n$/, "");
+}
+
+function MarkdownCodeBlock({
+    text,
+    shell,
+    children,
+}: {
+    text: string;
+    shell: boolean;
+    children: React.ReactNode;
+}) {
+    const [copied, setCopied] = useState(false);
+    const copiedTimer = useRef<number | null>(null);
+
+    useEffect(
+        () => () => {
+            if (copiedTimer.current != null) window.clearTimeout(copiedTimer.current);
+        },
+        []
+    );
+
+    const copyText = () => {
+        navigator.clipboard.writeText(text).then(
+            () => {
+                setCopied(true);
+                toast({ variant: "success", title: "Copied!", duration: 1500 });
+                if (copiedTimer.current != null) window.clearTimeout(copiedTimer.current);
+                copiedTimer.current = window.setTimeout(() => setCopied(false), 1500);
+            },
+            () => {
+                toast({ variant: "destructive", title: "Could not copy" });
+            }
+        );
+    };
+
+    const copyFromButton = (event: React.MouseEvent) => {
+        event.preventDefault();
+        event.stopPropagation();
+        copyText();
+    };
+
+    const block = (
+        <div className="md-code-block">
+            <button
+                type="button"
+                className="md-code-copy"
+                title={copied ? "Copied" : "Copy"}
+                aria-label={copied ? "Copied" : "Copy code"}
+                onMouseDown={(event) => {
+                    if (event.button === 0) event.preventDefault();
+                }}
+                onDoubleClick={(event) => event.stopPropagation()}
+                onClick={copyFromButton}
+            >
+                {copied ? <Check size={12} /> : <Copy size={12} />}
+                {copied ? "Copied" : "Copy"}
+            </button>
+            {children}
+        </div>
+    );
+
+    if (!shell) return block;
+
+    const canRun = text.trim().length > 0;
+    return (
+        <ContextMenu>
+            <ContextMenuTrigger asChild>{block}</ContextMenuTrigger>
+            <ContextMenuContent className="bg-white dark:bg-neutral-800 dark:text-white dark:border-neutral-700">
+                <ContextMenuItem
+                    onSelect={copyText}
+                    className="cursor-pointer hover:bg-gray-100 dark:hover:bg-neutral-700"
+                >
+                    <Copy className="w-4 h-4 mr-2" />
+                    Copy
+                </ContextMenuItem>
+                <ContextMenuSeparator className="dark:bg-neutral-700" />
+                <ContextMenuItem
+                    disabled={!canRun}
+                    onClick={() => void runShellBlock(text, false)}
+                    className="cursor-pointer hover:bg-gray-100 dark:hover:bg-neutral-700"
+                >
+                    <Play className="w-4 h-4 mr-2" />
+                    Execute
+                </ContextMenuItem>
+                <ContextMenuItem
+                    disabled={!canRun}
+                    onClick={() => void runShellBlock(text, true)}
+                    className="cursor-pointer hover:bg-gray-100 dark:hover:bg-neutral-700"
+                >
+                    <Terminal className="w-4 h-4 mr-2" />
+                    Execute in new shell
+                </ContextMenuItem>
+            </ContextMenuContent>
+        </ContextMenu>
+    );
+}
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface MarkdownPreviewerProps {
@@ -832,6 +961,28 @@ export default function MarkdownPreviewer({
                         initialWidth={initialWidth}
                         onWidthChange={(newWidth) => onImageWidthChange(cleanPathNorm, newWidth)}
                     />
+                );
+            },
+            pre: ({
+                children,
+                node,
+                ...rest
+            }: {
+                children?: React.ReactNode;
+                node?: any;
+                [key: string]: any;
+            }) => {
+                const codeNode = Array.isArray(node?.children)
+                    ? node.children.find(
+                          (child: any) => child?.type === "element" && child.tagName === "code"
+                      )
+                    : undefined;
+                const text = fenceText(codeNode ?? node);
+                const shell = isShellFenceClass(codeNode?.properties?.className);
+                return (
+                    <MarkdownCodeBlock text={text} shell={shell}>
+                        <pre {...rest}>{children}</pre>
+                    </MarkdownCodeBlock>
                 );
             },
             code: ({
@@ -1392,6 +1543,46 @@ export default function MarkdownPreviewer({
                         overflow: "auto",
                         marginTop: "0.5em",
                         marginBottom: "0.5em",
+                    },
+                    "& .md-code-block": {
+                        position: "relative",
+                        marginTop: "0.5em",
+                        marginBottom: "0.5em",
+                    },
+                    "& .md-code-block > pre": {
+                        marginTop: 0,
+                        marginBottom: 0,
+                        paddingRight: "4.75rem",
+                    },
+                    "& .md-code-copy": {
+                        position: "absolute",
+                        top: 6,
+                        right: 6,
+                        zIndex: 2,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        borderRadius: "4px",
+                        border: previewDarkMode
+                            ? "1px solid rgba(255,255,255,0.22)"
+                            : "1px solid rgba(0,0,0,0.15)",
+                        background: previewDarkMode
+                            ? "rgba(20,20,20,0.72)"
+                            : "rgba(255,255,255,0.92)",
+                        color: previewDarkMode ? "rgb(220,220,220)" : "rgb(40,40,40)",
+                        fontFamily:
+                            '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                        fontSize: "11px",
+                        fontWeight: 500,
+                        lineHeight: 1,
+                        padding: "4px 6px",
+                        cursor: "pointer",
+                        userSelect: "none",
+                    },
+                    "& .md-code-copy:hover": {
+                        background: previewDarkMode
+                            ? "rgba(255,255,255,0.16)"
+                            : "rgba(0,0,0,0.06)",
                     },
                     "& pre code, & pre code.hljs, & .hljs": {
                         backgroundColor: "transparent",

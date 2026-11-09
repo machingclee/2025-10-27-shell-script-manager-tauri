@@ -73,10 +73,10 @@ export default function TagButton() {
                 size="sm"
                 className="h-8 bg-white p-1 rounded-md border-0 !shadow-none hover:bg-gray-300 focus:ring-0 dark:bg-neutral-700 dark:text-white dark:hover:bg-neutral-600"
                 onClick={() => dispatch(toggleOpenPopover("tags"))}
-                title="Tags Management"
+                title="Tags Manager"
             >
                 <Tag className="w-4 h-4" />
-                Tags Management
+                Tags Manager
             </Button>
             {mounted &&
                 createPortal(

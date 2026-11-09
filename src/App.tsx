@@ -21,7 +21,9 @@ import { onOpenUrl, getCurrent } from "@tauri-apps/plugin-deep-link";
 import MarkdownEditor from "./app-component/ScriptsColumn/MarkdownEditor";
 import MarkdownEditorToolbar from "./app-component/ScriptsColumn/MarkdownEditorToolbar";
 import { generateScriptHtml } from "@/lib/generateScriptHtml";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { runShellBlock } from "@/lib/runShellBlock";
+import ExecuteConfirmDialog from "./app-component/ScriptsColumn/ExecuteConfirmDialog";
+import { getCurrentWindow, UserAttentionType } from "@tauri-apps/api/window";
 import FolderColumn from "./app-component/FolderColumn/FolderColumn";
 import ScriptsColumn from "./app-component/ScriptsColumn/ScriptsColumn";
 import { Search, GripVertical } from "lucide-react";
@@ -113,6 +115,7 @@ function App() {
     const rightPanelMode = useAppSelector((s) => s.app.rightPanel.mode);
     const tagPickerOpen = useAppSelector((s) => s.app.openPopover === "search-by-tags");
     const searchFieldRef = useRef<HTMLDivElement>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
     const tagSuggestionsRef = useRef<SearchTagSuggestionsHandle>(null);
     const [searchDraft, setSearchDraft] = useState("");
     const [searchFocused, setSearchFocused] = useState(false);
@@ -157,6 +160,35 @@ function App() {
         dispatch(setActiveTab(HOME_TAB_ID));
     }, [dispatch]);
 
+    const focusSearchField = useCallback(() => {
+        const input = searchInputRef.current;
+        if (!input) return;
+        input.focus();
+        input.select();
+    }, []);
+
+    // Cmd+P — focus the title-bar search field from anywhere in the window.
+    // The macOS menu accelerator emits "focus-search" so this also works when a
+    // subwindow or the editor would otherwise swallow the key.
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.repeat) return;
+            if (e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey && e.code === "KeyP") {
+                e.preventDefault();
+                e.stopPropagation();
+                focusSearchField();
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown, { capture: true });
+        const unlisten = listen("focus-search", () => {
+            focusSearchField();
+        });
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown, { capture: true });
+            unlisten.then((fn) => fn());
+        };
+    }, [focusSearchField]);
+
     const closeTagSuggestions = useCallback(() => setSearchFocused(false), []);
 
     const seenResetCount = useRef(searchResetCount);
@@ -193,6 +225,10 @@ function App() {
 
     const tabStates = useAppSelector((s) => s.app.tab.tabStates);
     const [pendingCloseTabId, setPendingCloseTabId] = useState<number | null>(null);
+    const [pendingCodeExec, setPendingCodeExec] = useState<{
+        command: string;
+        inShell: boolean;
+    } | null>(null);
 
     const requestCloseTab = useCallback(
         (tabId: number) => {
@@ -658,6 +694,21 @@ function App() {
                         } else {
                             console.warn("[deep-link] scriptId is NaN for url:", url);
                         }
+                    } else if (parsed.pathname === "/exec") {
+                        const command = parsed.searchParams.get("command") ?? "";
+                        if (!command.trim()) {
+                            console.warn("[deep-link] empty command for url:", url);
+                            continue;
+                        }
+                        const inShell = parsed.searchParams.get("mode") === "shell";
+                        setPendingCodeExec({ command, inShell });
+                        const win = getCurrentWindow();
+                        win.setFocus().catch((e) =>
+                            console.error("[deep-link] setFocus failed:", e)
+                        );
+                        win.requestUserAttention(UserAttentionType.Critical).catch((e) =>
+                            console.error("[deep-link] requestUserAttention failed:", e)
+                        );
                     } else {
                         console.warn("[deep-link] unexpected pathname:", parsed.pathname);
                     }
@@ -807,6 +858,7 @@ function App() {
                     >
                         <Search className="ml-2 w-3.5 h-3.5 shrink-0 text-gray-400 dark:text-neutral-400 pointer-events-none" />
                         <input
+                            ref={searchInputRef}
                             type="text"
                             value={searchDraft}
                             onChange={(e) => {
@@ -824,6 +876,17 @@ function App() {
                                 setSearchFocused(false);
                             }}
                             onKeyDown={(e) => {
+                                if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setSearchDraft("");
+                                    dispatch(setSearchText(""));
+                                    if (searchTagIds.length === 0) {
+                                        dispatch(setRightPanelMode("HISTORY"));
+                                    }
+                                    e.currentTarget.blur();
+                                    return;
+                                }
                                 if (
                                     (e.key === "ArrowDown" || e.key === "ArrowUp") &&
                                     tagSuggestionsOpen &&
@@ -1019,6 +1082,28 @@ function App() {
                 })}
             </div>
             <Toaster />
+            <ExecuteConfirmDialog
+                open={pendingCodeExec !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingCodeExec(null);
+                }}
+                scriptName={
+                    pendingCodeExec?.inShell
+                        ? "markdown code block in a new shell"
+                        : "markdown code block"
+                }
+                scriptCommand={pendingCodeExec?.command ?? ""}
+                message={
+                    pendingCodeExec?.inShell
+                        ? "Are you sure you want to execute this block in a new shell?"
+                        : "Are you sure you want to execute this block?"
+                }
+                confirmLabel={pendingCodeExec?.inShell ? "Execute in new shell" : "Execute"}
+                onConfirm={() => {
+                    if (!pendingCodeExec) return;
+                    void runShellBlock(pendingCodeExec.command, pendingCodeExec.inShell);
+                }}
+            />
             <AppClosingOverlay />
             <UnsavedChangesDialog />
             <PasteTagReplaceDialog />
