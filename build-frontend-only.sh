@@ -7,7 +7,17 @@ set -e
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TAURI_DIR="$PROJECT_ROOT/src-tauri"
-RESOURCES_DIR="$TAURI_DIR/resources"
+BINARIES_DIR="$TAURI_DIR/binaries"
+
+# Tauri's `externalBin` looks for binaries/backend-native-<target-triple>.
+TARGET_TRIPLE="$(rustc --print host-tuple 2>/dev/null || true)"
+if [ -z "$TARGET_TRIPLE" ]; then
+    TARGET_TRIPLE="$(rustc -Vv 2>/dev/null | sed -n 's/^host: //p')"
+fi
+if [ -z "$TARGET_TRIPLE" ]; then
+    echo "ERROR: Could not determine the Rust host target triple."
+    exit 1
+fi
 
 echo "========================================="
 echo "Building Frontend Only"
@@ -16,10 +26,12 @@ echo ""
 
 # Step 0: Check if backend binary exists
 echo "Step 0: Checking for existing backend binary..."
-BACKEND_BINARY="$RESOURCES_DIR/backend-spring/backend-native"
-if [ ! -f "$BACKEND_BINARY" ]; then
-    echo "⚠️  WARNING: Backend binary not found at $BACKEND_BINARY"
-    echo "Please run 'yarn bundle' first to build the backend, or manually copy the backend binary."
+BACKEND_BINARY="$BINARIES_DIR/backend-native-$TARGET_TRIPLE"
+# `-s` also rejects the empty placeholder created by ensure-resources.sh.
+if [ ! -s "$BACKEND_BINARY" ]; then
+    echo "⚠️  WARNING: Backend binary not found (or empty) at $BACKEND_BINARY"
+    echo "Please run 'yarn bundle' first to build the backend, or copy the backend binary there."
+    echo "The Tauri config uses externalBin, so the file must be named backend-native-$TARGET_TRIPLE."
     read -p "Continue anyway? (y/N): " -n 1 -r
     echo
     if [[ ! $REPLY =~ ^[Yy]$ ]]; then

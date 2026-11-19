@@ -418,17 +418,17 @@ fn start_spring_boot_backend(app_handle: tauri::AppHandle, port: u16) -> Result<
     // Get database path
     let db_path = get_database_path(&app_handle)?;
 
-    // Get bundled native binary path
-    let resource_path = app_handle
-        .path()
-        .resource_dir()
-        .map_err(|e| format!("Failed to get resource directory: {}", e))?;
-    let backend_dir = resource_path.join("resources").join("backend-spring");
+    // Get bundled native binary path (Tauri `externalBin` places it next to
+    // the main executable, e.g. Contents/MacOS/backend-native)
+    let exe_path = std::env::current_exe()?;
+    let exe_dir = exe_path
+        .parent()
+        .ok_or("Failed to get executable directory")?;
 
-    println!("Backend directory: {:?}", backend_dir);
+    println!("Backend directory: {:?}", exe_dir);
 
     // Use the bundled GraalVM native image (this function is only called in production mode)
-    let native_binary = backend_dir.join("backend-native");
+    let native_binary = exe_dir.join("backend-native");
 
     println!(
         "Production mode: Using native binary at {:?}",
@@ -783,8 +783,8 @@ GraalVM Native Image is an ahead-of-time (AOT) compilation technology that conve
 └────────────────┬────────────────────────────────┘
                  │
 ┌────────────────▼────────────────────────────────┐
-│  5. Copy to Tauri Resources                      │
-│     → src-tauri/resources/backend-spring/        │
+│  5. Copy to Tauri externalBin                    │
+│     → src-tauri/binaries/backend-native-<triple> │
 └────────────────┬────────────────────────────────┘
                  │
 ┌────────────────▼────────────────────────────────┐
@@ -970,10 +970,10 @@ yarn bundle
 cd backend-spring
 ./gradlew clean nativeCompile
 
-# 2. Copy native binary to Tauri resources
-mkdir -p ../src-tauri/resources/backend-spring
-cp build/native/nativeCompile/backend-native ../src-tauri/resources/backend-spring/
-chmod +x ../src-tauri/resources/backend-spring/backend-native
+# 2. Copy native binary to Tauri externalBin
+mkdir -p ../src-tauri/binaries
+cp build/native/nativeCompile/backend-native ../src-tauri/binaries/backend-native-aarch64-apple-darwin
+chmod +x ../src-tauri/binaries/backend-native-aarch64-apple-darwin
 
 # 3. Build frontend and Tauri app
 cd ..
@@ -987,7 +987,7 @@ yarn tauri build
 # build-production.sh
 # 1. Detects GraalVM installation and sets JAVA_HOME
 # 2. Builds native image: ./gradlew clean nativeCompile
-# 3. Copies backend-native to src-tauri/resources/
+# 3. Copies backend-native to src-tauri/binaries/ (target-triple suffix)
 # 4. Builds frontend: yarn build
 # 5. Builds Tauri app: yarn tauri build
 ```
@@ -1104,7 +1104,7 @@ ShellScript (shell_script)
 - **Query skipping**: Queries wait for backend port before executing
 - **Error handling**: Rust uses `Result<>` to prevent panics in Objective-C context
 - **GraalVM Native Image**: Spring Boot backend compiled to native executable (~100MB)
-- **Native binary path**: `app.app/Contents/Resources/resources/backend-spring/backend-native`
+- **Native binary path**: `app.app/Contents/MacOS/backend-native` (Tauri `externalBin`)
 - **No JVM required**: Native image runs directly on the OS (instant startup)
 - **Build requirement**: GraalVM must be installed for `nativeCompile` (detected automatically by `build-production.sh`)
 
@@ -1130,7 +1130,7 @@ ShellScript (shell_script)
 **1. What happens when you run `yarn bundle`?**
 
 - Builds Kotlin backend to native binary (`./gradlew nativeCompile`)
-- Copies `backend-native` to `src-tauri/resources/`
+- Copies `backend-native` to `src-tauri/binaries/` with the target-triple suffix expected by Tauri `externalBin`
 - Builds React frontend (`yarn build`)
 - Bundles everything with Tauri (`yarn tauri build`)
 

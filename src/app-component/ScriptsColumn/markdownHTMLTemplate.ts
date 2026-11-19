@@ -31,6 +31,7 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
     #toc-sidebar li.toc-active > a { font-weight: 600; }
     #toc-sidebar-resize { position: absolute; top: 0; right: 0; bottom: 0; width: 6px; cursor: col-resize; }
     #toc-sidebar-resize:hover { background: rgba(0,0,0,0.12); }
+    h1, h2, h3, h4, h5, h6 { line-height: 1.35; }
     h1 { font-size: 2em; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 0.3em; margin-top: 0.67em; margin-bottom: 0.67em; }
     h2 { font-size: 1.75em; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 0.2em; margin-top: 0.75em; margin-bottom: 0.5em; }
     h3 { font-size: 1.5em; font-weight: 600; margin-top: 0.75em; margin-bottom: 0.5em; }

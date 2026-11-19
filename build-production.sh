@@ -8,7 +8,17 @@ set -e
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$PROJECT_ROOT/backend-spring"
 TAURI_DIR="$PROJECT_ROOT/src-tauri"
-RESOURCES_DIR="$TAURI_DIR/resources"
+BINARIES_DIR="$TAURI_DIR/binaries"
+
+# Tauri's `externalBin` looks for binaries/backend-native-<target-triple>.
+TARGET_TRIPLE="$(rustc --print host-tuple 2>/dev/null || true)"
+if [ -z "$TARGET_TRIPLE" ]; then
+    TARGET_TRIPLE="$(rustc -Vv 2>/dev/null | sed -n 's/^host: //p')"
+fi
+if [ -z "$TARGET_TRIPLE" ]; then
+    echo "ERROR: Could not determine the Rust host target triple."
+    exit 1
+fi
 
 echo "========================================="
 echo "Building Shell Script Manager Production"
@@ -88,20 +98,22 @@ echo "Tip: quit Chrome / IDEs if nativeCompile was previously killed (exit 137).
 echo "✓ Native image built successfully"
 echo ""
 
-# Step 3: Create resources directory structure
-echo "Step 3: Preparing Tauri resources..."
-mkdir -p "$RESOURCES_DIR/backend-spring"
+# Step 3: Prepare the Tauri external binary
+echo "Step 3: Preparing Tauri external binary..."
+mkdir -p "$BINARIES_DIR"
 
-# Copy the native binary
+# Copy the native binary with the target-triple suffix Tauri expects
 echo "Copying native binary..."
 NATIVE_BINARY="$BACKEND_DIR/build/native/nativeCompile/backend-native"
 if [ ! -f "$NATIVE_BINARY" ]; then
     echo "ERROR: Native binary not found at $NATIVE_BINARY"
     exit 1
 fi
-cp "$NATIVE_BINARY" "$RESOURCES_DIR/backend-spring/backend-native"
-chmod +x "$RESOURCES_DIR/backend-spring/backend-native"
-echo "✓ Native binary copied to: $RESOURCES_DIR/backend-spring/backend-native"
+EXTERNAL_BIN="$BINARIES_DIR/backend-native-$TARGET_TRIPLE"
+cp "$NATIVE_BINARY" "$EXTERNAL_BIN"
+chmod +x "$EXTERNAL_BIN"
+echo "✓ Native binary copied to: $EXTERNAL_BIN"
+echo "  (bundled as Contents/MacOS/backend-native)"
 echo ""
 
 # Step 4: Build frontend

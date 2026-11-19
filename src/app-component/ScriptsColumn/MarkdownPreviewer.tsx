@@ -1398,6 +1398,12 @@ export default function MarkdownPreviewer({
                     backgroundColor: previewDarkMode ? "rgb(25, 25, 25)" : "rgb(248, 249, 250)",
                     color: previewDarkMode ? "rgb(212, 212, 212)" : "rgb(30, 30, 30)",
                     padding: "48px 24px 48px 24px",
+                    // Body line-height is a fixed px value sized for the base font.
+                    // Headings inherit that length, so a wrapped title sits tighter
+                    // than its own type size. A unitless value scales with the heading.
+                    "& h1, & h2, & h3, & h4, & h5, & h6": {
+                        lineHeight: 1.35,
+                    },
                     "& h1": {
                         fontSize: "2em",
                         fontWeight: "700",

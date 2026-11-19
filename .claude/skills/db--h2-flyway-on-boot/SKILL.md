@@ -55,7 +55,7 @@ backend-spring/src/main/resources/db/migration/
 GraalVM nativeCompile  →  backend-native
         │  Boot AOT includes db/migration/** as native-image resources
         ▼
-Tauri bundle  →  resources/backend-spring/backend-native
+Tauri bundle  →  Contents/MacOS/backend-native (externalBin)
         │
         ▼
 user launches the app
@@ -116,8 +116,9 @@ use PostgreSQL Testcontainers + `schema.sql`, not these H2 scripts.
 
 `db/migration/*.sql` is a Spring Boot resource. `nativeCompile` + Boot AOT pack
 classpath resources into `backend-native`. You do **not** copy the SQL folder
-into the Tauri `resources:` list — only the native binary is bundled
-(`src-tauri/tauri.conf.json` → `resources/backend-spring/backend-native`).
+into Tauri's `resources:` list — only the native binary is bundled
+(`src-tauri/tauri.conf.json` → `externalBin: ["binaries/backend-native"]`,
+which ships as `Contents/MacOS/backend-native`).
 
 If Flyway on a native binary says it found **zero** migrations, the SQL was
 stripped. Boot AOT normally adds a `db/migration/**` resource glob; if a future
@@ -163,7 +164,7 @@ Do this in order. Do **not** edit an already-shipped `V1__` / `V2__` / … file
 
 6. **Ship**
 
-   `nativeCompile` → copy `backend-native` into Tauri resources → bundle.
+   `nativeCompile` → copy `backend-native` into Tauri `binaries/` → bundle.
    Production users migrate on **next launch**. No extra step, no shared DB.
 
 ## Two different "migrations" — do not mix them

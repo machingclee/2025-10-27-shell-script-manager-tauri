@@ -1115,27 +1115,24 @@ fn start_spring_boot_backend(app_handle: tauri::AppHandle, port: u16) -> Result<
         h2_database_base(&db_path)
     ));
 
-    // Get the path to the backend-spring directory
-    let resource_path = app_handle
-        .path()
-        .resource_dir()
-        .map_err(|e| format!("Failed to get resource directory: {e}"))?;
-    push_backend_log(format!("Resource dir: {}", resource_path.display()));
+    // `backend-native` is declared as a Tauri `externalBin`, so it is copied
+    // next to the main executable:
+    //   .app bundle: Contents/MacOS/backend-native
+    //   raw build:   target/release/backend-native
+    // Resolve it relative to the running executable (this function only runs
+    // in production mode).
+    let exe_path = std::env::current_exe()
+        .map_err(|e| format!("Failed to get current executable path: {e}"))?;
+    let exe_dir = exe_path
+        .parent()
+        .ok_or_else(|| format!("Failed to get directory of {}", exe_path.display()))?;
+    push_backend_log(format!("Executable: {}", exe_path.display()));
     push_backend_log(format!(
-        "Resource dir contents: {}",
-        dir_listing(&resource_path)
+        "Executable dir contents: {}",
+        dir_listing(exe_dir)
     ));
 
-    // Tauri places bundled resources in a "resources" subdirectory
-    let backend_dir = resource_path.join("resources").join("backend-spring");
-    push_backend_log(format!("Backend directory: {}", backend_dir.display()));
-    push_backend_log(format!(
-        "Backend dir contents: {}",
-        dir_listing(&backend_dir)
-    ));
-
-    // Use the bundled GraalVM native image (this function is only called in production mode)
-    let native_binary = backend_dir.join("backend-native");
+    let native_binary = exe_dir.join("backend-native");
     push_backend_log(format!(
         "Native binary: {} (exists={})",
         native_binary.display(),
