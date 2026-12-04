@@ -15,12 +15,11 @@ This is a rewrite of the previous project from [egui](https://github.com/maching
 Apple Silicon, macOS 26 or newer:
 
 ```bash
-brew trust --cask machingclee/tap/shell-script-manager
 brew install --cask machingclee/tap/shell-script-manager
 xattr -cr "/Applications/shell-script-manager.app"
 ```
 
-Homebrew will not load a third-party cask until that cask is trusted. The build is ad hoc signed and not notarized, so Gatekeeper blocks the first launch until the quarantine attribute is cleared. After that, launch the app normally.
+The build is ad hoc signed and not notarized, so Gatekeeper blocks the first launch until the quarantine attribute is cleared. After that, launch the app normally.
 
 ## App Layout
 
