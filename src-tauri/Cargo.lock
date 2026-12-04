@@ -3849,7 +3849,7 @@ dependencies = [
 
 [[package]]
 name = "shell-script-manager"
-version = "0.1.0"
+version = "2.4.0"
 dependencies = [
  "arboard",
  "cocoa",

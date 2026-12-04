@@ -1,0 +1,351 @@
+name: Release
+
+# Tag-driven release, with no Apple Developer account anywhere in it:
+#
+#   push v*  ->  build the .app  ->  ad-hoc sign it  ->  package the .dmg
+#            ->  publish the GitHub Release  ->  sync the Homebrew cask
+#
+# Why the build is split into "build the .app" / "sign it" / "package it"
+# instead of a single `tauri build`: `tauri build` signs the bundle and then
+# copies that bundle into the .dmg. With no certificate on the runner the
+# bundle it copies is only linker-signed (rustc's own signature, with
+# Info.plist unbound), so `codesign --verify` fails and macOS reports the app as
+# damaged. Building the .app alone (`--bundles app`), ad-hoc signing it, and
+# only then making the .dmg is the one order in which the archive can contain a
+# signature that actually verifies.
+#
+# The GraalVM sidecar is not compiled here. `native-image` needs an 8 GB heap
+# (6 GB fails with "Java heap space", and the kernel SIGKILLs anything whose
+# RSS exceeds the machine), and macos-latest arm64 has 7 GB. The sidecar is
+# built by `yarn bundle` on a machine with enough RAM and committed through
+# Git LFS as src-tauri/binaries/backend-native-aarch64-apple-darwin. An x64
+# runner must not embed that arm64 binary, so the first step asserts arm64.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+# A second tag push must not race the first one's cask commit into the tap.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write # create the Release and upload its assets
+
+env:
+  # Bundle directory name. productName in tauri.conf.json, not the window title.
+  APP_BUNDLE: shell-script-manager
+  # Volume name shown when the dmg is mounted.
+  APP_TITLE: Shell Script Manager
+  # Cask file name in the tap: Casks/shell-script-manager.rb
+  CASK_TOKEN: shell-script-manager
+  TAP_REPO: machingclee/homebrew-tap
+  # Asset name. GitHub rewrites spaces to dots on upload, and the cask URL has
+  # to match exactly, so the name is spelled out here rather than inherited
+  # from the product name.
+  ASSET_STEM: shell-script-manager
+
+jobs:
+  release:
+    name: Build, sign, publish
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - name: Assert the runner is Apple Silicon
+        run: |
+          set -euo pipefail
+          arch="$(uname -m)"
+          if [ "$arch" != "arm64" ]; then
+            echo "::error::this job needs an arm64 macOS runner (got ${arch}); the backend sidecar is an arm64 Mach-O"
+            exit 1
+          fi
+          echo "runner arch: ${arch} $(sw_vers -productVersion)"
+
+      # The version comes from the tag, and the bundle has to agree with it:
+      # tauri.conf.json decides the version written into the .app, so a tag that
+      # disagrees would publish a dmg labelled one version and containing
+      # another, and the cask would then point at the wrong thing.
+      - name: Resolve and check the version
+        id: version
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          config_version="$(python3 -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')"
+          if [ "$version" != "$config_version" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} implies ${version}, but src-tauri/tauri.conf.json says ${config_version}. Bump the version in src-tauri/tauri.conf.json (and package.json / Cargo.toml to match) and re-tag."
+            exit 1
+          fi
+          echo "value=${version}" >> "$GITHUB_OUTPUT"
+          echo "version: ${version}"
+
+      # Failing here costs a second; failing at the end costs the whole build
+      # and leaves a published Release with a cask pointing at the old version.
+      - name: Check the tap token works
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TAP_TOKEN}" ]; then
+            echo "::error::HOMEBREW_TAP_TOKEN is not set. Create a PAT with 'Contents: Read and write' on ${TAP_REPO}, add it as a repository secret, and re-run. See README > Installation."
+            exit 1
+          fi
+
+          # An unset secret is only one of the ways this goes wrong. A revoked,
+          # expired or un-scoped token is not noticed until actions/checkout
+          # reads it, which is after the build. Use the token now, against the
+          # API, and fail on what it actually cannot do.
+          code="$(curl -sS -o "$RUNNER_TEMP/tap-repo.json" -w '%{http_code}' \
+            -H "Authorization: Bearer ${TAP_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${TAP_REPO}")"
+          case "$code" in
+            200) ;;
+            401)
+              echo "::error::HOMEBREW_TAP_TOKEN was rejected with HTTP 401 (bad credentials). The token is invalid, expired or revoked — generate a new one and update the secret."
+              exit 1
+              ;;
+            404)
+              echo "::error::HOMEBREW_TAP_TOKEN cannot see ${TAP_REPO} (HTTP 404). A fine-grained token must name that repository under 'Only select repositories'."
+              exit 1
+              ;;
+            *)
+              echo "::error::unexpected HTTP ${code} while checking ${TAP_REPO} with HOMEBREW_TAP_TOKEN"
+              exit 1
+              ;;
+          esac
+          if ! grep -q '"push": *true' "$RUNNER_TEMP/tap-repo.json"; then
+            echo "::error::HOMEBREW_TAP_TOKEN can reach ${TAP_REPO} but cannot push to it. Grant Contents: Read and write (fine-grained token) or the repo scope (classic token)."
+            exit 1
+          fi
+          echo "token can push to ${TAP_REPO}"
+
+      # The sidecar is git-lfs'd. A checkout that skipped LFS leaves a ~130 byte
+      # pointer, and Tauri would embed that pointer as the backend.
+      - name: Check the embedded backend
+        run: |
+          set -euo pipefail
+          sidecar="src-tauri/binaries/backend-native-aarch64-apple-darwin"
+          [ -f "$sidecar" ] || { echo "::error::missing ${sidecar}. Build it with 'yarn bundle' on a machine with at least 16 GB RAM and commit it with Git LFS."; exit 1; }
+          if head -c 40 "$sidecar" | grep -q "git-lfs.github.com"; then
+            echo "::error::${sidecar} is a Git LFS pointer. Checkout with lfs: true."
+            exit 1
+          fi
+          file "$sidecar" | grep -q "arm64" || { echo "::error::${sidecar} is not an arm64 Mach-O: $(file "$sidecar")"; exit 1; }
+          size="$(stat -f%z "$sidecar")"
+          if [ "$size" -lt 10000000 ]; then
+            echo "::error::${sidecar} is only ${size} bytes — expected the GraalVM image"
+            exit 1
+          fi
+          echo "sidecar: ${sidecar} ($(du -h "$sidecar" | awk '{print $1}'))"
+          vtool -show-build "$sidecar" | sed -n 's/^[[:space:]]*minos/minos/p'
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Yarn has to exist before any cache key that shells out to it. This
+      # repo is Yarn 1; corepack would otherwise pick a different major.
+      - name: Enable Yarn 1
+        run: npm install -g yarn@1.22.19
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache the Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: yarn install --frozen-lockfile
+
+      # --bundles app stops after the .app: the dmg is built further down, from
+      # the *signed* bundle.
+      #
+      # --no-sign is the flag that actually disables Tauri's own signing, and it
+      # is the one that matters here: Tauri signs whatever it finds in
+      # APPLE_SIGNING_IDENTITY, and an empty value is a *set* value — it would
+      # try to sign with an empty identity and fail. The CODE_SIGN_* variables
+      # below are Xcode's knobs and are inert for this Cargo build; they are
+      # kept because they document the intent for anyone reading the log.
+      - name: Build the .app without code signing
+        env:
+          CI: true
+          CODE_SIGN_IDENTITY: ""
+          CODE_SIGNING_REQUIRED: "NO"
+          CODE_SIGNING_ALLOWED: "NO"
+        run: yarn tauri build --bundles app --no-sign
+
+      - name: Ad-hoc sign the .app
+        run: |
+          set -euo pipefail
+          app="src-tauri/target/release/bundle/macos/${APP_BUNDLE}.app"
+          [ -d "$app" ] || { echo "::error::no .app at ${app}"; exit 1; }
+
+          # The sidecar is a second Mach-O executable inside the bundle. Sign
+          # inside-out: an arm64 kernel will not exec an unsigned binary, and
+          # the app would come up without the backend it cannot run without.
+          sidecar="$app/Contents/MacOS/backend-native"
+          [ -x "$sidecar" ] || { echo "::error::no backend sidecar inside the bundle"; exit 1; }
+          codesign --force --sign - "$sidecar"
+
+          # --deep signs the nested binary and binds Info.plist and Resources to
+          # the bundle. Without that binding `codesign --verify` fails with
+          # "code has no resources but signature indicates they must be present",
+          # which is exactly the state a plain build leaves behind.
+          codesign --force --deep --sign - "$app"
+
+          # The signature is the deliverable, not a formality: a bundle that
+          # does not verify is reported by macOS as damaged rather than as an
+          # unidentified developer, so the failure has to stop the release here.
+          if ! codesign --verify --deep --strict --verbose=2 "$app"; then
+            echo "::error::the ad-hoc signature does not verify; not packaging this build"
+            exit 1
+          fi
+          codesign -dv "$app" 2>&1 | sed -n 's/^\(Identifier\|Format\|Signature\)=/\1=/p'
+          echo "signature verified"
+
+      - name: Package the .dmg and checksum it
+        id: package
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.value }}"
+          app="src-tauri/target/release/bundle/macos/${APP_BUNDLE}.app"
+          dmg="${ASSET_STEM}_${version}_aarch64.dmg"
+
+          # Stage outside the repo: hdiutil copies the source folder, and a stray
+          # .DS_Store from Finder is the usual reason a dmg picks up junk.
+          staging="$(mktemp -d)"
+          trap 'rm -rf "$staging"' EXIT
+          cp -R "$app" "$staging/"
+          ln -s /Applications "$staging/Applications"
+
+          # hdiutil create still works but is deprecated on recent macOS, and
+          # diskutil is its documented replacement; try both so a runner image
+          # bump in either direction keeps the release building.
+          if hdiutil create -volname "$APP_TITLE" -srcfolder "$staging" -ov -format UDZO "$dmg" >/dev/null 2>&1; then
+            echo "created ${dmg} with hdiutil"
+          elif diskutil image create from --format UDZO --volumeName "$APP_TITLE" "$staging" "$dmg" >/dev/null 2>&1; then
+            echo "created ${dmg} with diskutil (hdiutil create unavailable)"
+          else
+            echo "::error::could not create ${dmg} with hdiutil or diskutil"
+            exit 1
+          fi
+
+          # A failed conversion leaves the right name on a ~512-byte stub that
+          # cannot be mounted, and it is easy to find, upload, and only then
+          # discover is empty.
+          size="$(stat -f%z "$dmg")"
+          if [ "$size" -lt 1048576 ]; then
+            echo "::error::${dmg} is only ${size} bytes — a truncated stub from a failed conversion"
+            exit 1
+          fi
+          hdiutil verify "$dmg" >/dev/null 2>&1 || { echo "::error::${dmg} failed 'hdiutil verify'"; exit 1; }
+
+          sha="$(shasum -a 256 "$dmg" | awk '{print $1}')"
+          echo "${sha}  ${dmg}" > "${dmg}.sha256"
+
+          echo "sha256=${sha}" >> "$GITHUB_OUTPUT"
+          echo "dmg=${dmg}" >> "$GITHUB_OUTPUT"
+          echo "${dmg} ($(du -h "$dmg" | awk '{print $1}')) sha256=${sha}"
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          dmg="${{ steps.package.outputs.dmg }}"
+          tag="$GITHUB_REF_NAME"
+          version="${{ steps.version.outputs.value }}"
+
+          # A tag with a suffix (v0.2.0-beta.1) is announced as a prerelease
+          # rather than as the newest stable download.
+          case "$version" in
+            *-*) prerelease="--prerelease" ;;
+            *) prerelease="" ;;
+          esac
+
+          # Re-running a failed release must land on the same tag, not create a
+          # second one, so uploading over an existing Release is the retry path.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "release ${tag} already exists; replacing its assets"
+            gh release upload "$tag" "$dmg" "${dmg}.sha256" --clobber
+          else
+            gh release create "$tag" "$dmg" "${dmg}.sha256" \
+              --title "$tag" --generate-notes $prerelease
+          fi
+          echo "released ${tag}"
+
+      # Casks/<token>.rb in this repo is the source of truth; the tap gets a
+      # copy with the released version and the checksum of the dmg just built.
+      - name: Check out the tap
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.TAP_REPO }}
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+
+      - name: Sync the cask into the tap
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.value }}"
+          sha="${{ steps.package.outputs.sha256 }}"
+          cask="tap/Casks/${CASK_TOKEN}.rb"
+
+          # The package step records the checksum as the output `sha256`. An
+          # empty value still matches `grep -q`, so a missed output would ship
+          # `sha256 ""` and `brew install` would refuse the download.
+          if [ -z "$sha" ]; then
+            echo "::error::the dmg checksum is empty, so the cask would not be installable"
+            exit 1
+          fi
+
+          mkdir -p tap/Casks
+          cp "Casks/${CASK_TOKEN}.rb" "$cask"
+
+          # The url interpolates #{version}, so only these two lines are ever
+          # rewritten. Version and checksum go in via the environment: a
+          # $1 inside a double-quoted perl one-liner would be read by the shell.
+          VERSION="$version" SHA="$sha" perl -pi -e 's/^(\s*version\s+)".*"/$1"$ENV{VERSION}"/' "$cask"
+          VERSION="$version" SHA="$sha" perl -pi -e 's/^(\s*sha256\s+)".*"/$1"$ENV{SHA}"/' "$cask"
+
+          # A cask that does not parse, or that kept the old values, would break
+          # `brew install` for everyone the moment this lands.
+          ruby -c "$cask"
+          grep -qx "  version \"${version}\"" "$cask" || { echo "::error::${cask} still carries the wrong version"; exit 1; }
+          grep -q "${sha}" "$cask" || { echo "::error::${cask} still carries the wrong sha256"; exit 1; }
+
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "cask already at ${version}; nothing to commit"
+            exit 0
+          fi
+          git add "Casks/${CASK_TOKEN}.rb"
+          git commit -m "shell-script-manager ${version}"
+          git push
+          echo "pushed ${CASK_TOKEN} ${version} to ${TAP_REPO}"
+
+      - name: Summary
+        run: |
+          {
+            echo "### ${APP_TITLE} ${{ steps.version.outputs.value }}"
+            echo
+            echo '```bash'
+            echo "brew install --cask ${TAP_REPO%%/*}/tap/${CASK_TOKEN}"
+            echo "xattr -cr \"/Applications/${APP_BUNDLE}.app\"   # first launch only: the app is not notarized"
+            echo '```'
+            echo
+            echo "- asset: \`${{ steps.package.outputs.dmg }}\`"
+            echo "- sha256: \`${{ steps.package.outputs.sha256 }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

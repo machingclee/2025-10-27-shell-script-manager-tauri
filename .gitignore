@@ -25,7 +25,10 @@ dist-ssr
 
 # Tauri production build resources
 src-tauri/resources/
-src-tauri/binaries/
+# The GraalVM sidecar is the one file kept: native-image needs an 8 GB heap,
+# and the arm64 GitHub runner has 7 GB, so the release workflow cannot build it.
+src-tauri/binaries/*
+!src-tauri/binaries/backend-native-aarch64-apple-darwin
 src-tauri/target/
 
 # Database files

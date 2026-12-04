@@ -10,6 +10,17 @@ This is a rewrite of the previous project from [egui](https://github.com/maching
 
 
 
+## Installation
+
+Apple Silicon, macOS 26 or newer:
+
+```bash
+brew install --cask machingclee/tap/shell-script-manager
+xattr -cr "/Applications/shell-script-manager.app"
+```
+
+The build is ad hoc signed and not notarized. Gatekeeper blocks the first launch until that quarantine attribute is cleared. After that, launch the app normally.
+
 ## App Layout
 
 This application aims at managing documentation (markdowns) and shell scripts. A project management app for programmer.

@@ -20,6 +20,9 @@ if [ -z "$TARGET_TRIPLE" ]; then
     exit 1
 fi
 
+VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$TAURI_DIR/tauri.conf.json")"
+DMG_NAME="shell-script-manager_${VERSION}_aarch64.dmg"
+
 echo "========================================="
 echo "Building Shell Script Manager Production"
 echo "========================================="
@@ -27,8 +30,8 @@ echo ""
 
 # Step 1: Clean up old build artifacts
 echo "Step 1: Cleaning up old build artifacts..."
-if [ -f "$TAURI_DIR/target/release/bundle/dmg/shell-script-manager_0.1.0_aarch64.dmg" ]; then
-    rm -f "$TAURI_DIR/target/release/bundle/dmg/shell-script-manager_0.1.0_aarch64.dmg"
+if [ -f "$TAURI_DIR/target/release/bundle/dmg/$DMG_NAME" ]; then
+    rm -f "$TAURI_DIR/target/release/bundle/dmg/$DMG_NAME"
     echo "✓ Removed old DMG"
 fi
 if [ -d "$TAURI_DIR/target/release/bundle/macos/shell-script-manager.app" ]; then
@@ -145,10 +148,10 @@ if [ -d "$APP_PATH" ]; then
         --icon "shell-script-manager.app" 200 190 \
         --hide-extension "shell-script-manager.app" \
         --app-drop-link 600 185 \
-        "$DMG_DIR/shell-script-manager_0.1.0_aarch64.dmg" \
+        "$DMG_DIR/$DMG_NAME" \
         "$APP_PATH" || echo "⚠️  DMG creation failed, but .app is ready"
     
-    if [ -f "$DMG_DIR/shell-script-manager_0.1.0_aarch64.dmg" ]; then
+    if [ -f "$DMG_DIR/$DMG_NAME" ]; then
         echo "✓ DMG created successfully"
         # Remove quarantine attributes for local testing
         xattr -cr "$DMG_DIR/shell-script-manager_0.1.0_aarch64.dmg"
@@ -165,6 +168,6 @@ echo "========================================="
 echo ""
 echo "Your application bundle can be found in:"
 echo "  .app: $TAURI_DIR/target/release/bundle/macos/shell-script-manager.app"
-echo "  .dmg: $TAURI_DIR/target/release/bundle/dmg/shell-script-manager_0.1.0_aarch64.dmg"
+echo "  .dmg: $TAURI_DIR/target/release/bundle/dmg/$DMG_NAME"
 echo ""
 
