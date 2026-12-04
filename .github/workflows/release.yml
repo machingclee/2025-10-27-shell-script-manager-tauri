@@ -342,6 +342,7 @@ jobs:
             echo "### ${APP_TITLE} ${{ steps.version.outputs.value }}"
             echo
             echo '```bash'
+            echo "brew trust --cask ${TAP_REPO%%/*}/tap/${CASK_TOKEN}"
             echo "brew install --cask ${TAP_REPO%%/*}/tap/${CASK_TOKEN}"
             echo "xattr -cr \"/Applications/${APP_BUNDLE}.app\"   # first launch only: the app is not notarized"
             echo '```'
