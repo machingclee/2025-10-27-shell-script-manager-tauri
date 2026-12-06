@@ -754,20 +754,19 @@ export default function MarkdownPreviewer({
 
     // ── Editor ↔ Preview cross-navigation ────────────────────────────────────
 
-    const editorFlashDecorationsRef = useRef<string[]>([]);
-    const editorFlashTimerRef = useRef<number | null>(null);
+    const editorFlashCleanupRef = useRef<(() => void) | null>(null);
     const editorFlashRafRef = useRef<number | null>(null);
 
-    useEffect(() => {
-        return () => {
-            if (editorFlashTimerRef.current != null) {
-                window.clearTimeout(editorFlashTimerRef.current);
-            }
-            if (editorFlashRafRef.current != null) {
-                cancelAnimationFrame(editorFlashRafRef.current);
-            }
-        };
+    const clearEditorFlash = useCallback(() => {
+        if (editorFlashRafRef.current != null) {
+            cancelAnimationFrame(editorFlashRafRef.current);
+            editorFlashRafRef.current = null;
+        }
+        editorFlashCleanupRef.current?.();
+        editorFlashCleanupRef.current = null;
     }, []);
+
+    useEffect(() => clearEditorFlash, [clearEditorFlash]);
 
     // ── TOC sidebar ───────────────────────────────────────────────────────────
     // Sits beside the preview once the inline [TOC] block scrolls out of view.
@@ -903,53 +902,61 @@ export default function MarkdownPreviewer({
             editor.revealLineInCenter(lineNum, monaco.editor.ScrollType.Immediate);
             editor.focus();
 
-            // Cancel any in-flight flash and strip the old decoration first so
-            // re-triggering on the same line always restarts the CSS animation.
-            if (editorFlashTimerRef.current != null) {
-                window.clearTimeout(editorFlashTimerRef.current);
-                editorFlashTimerRef.current = null;
-            }
-            if (editorFlashRafRef.current != null) {
-                cancelAnimationFrame(editorFlashRafRef.current);
-                editorFlashRafRef.current = null;
-            }
-            if (editorFlashDecorationsRef.current.length > 0) {
-                editorFlashDecorationsRef.current = editor.deltaDecorations(
-                    editorFlashDecorationsRef.current,
-                    []
-                );
-            }
+            // Clear any in-flight flash before scheduling the new one so repeated
+            // double-clicks on the same line always restart the animation cleanly.
+            clearEditorFlash();
 
             editorFlashRafRef.current = requestAnimationFrame(() => {
                 editorFlashRafRef.current = null;
                 const currentEditor = editorRef.current;
                 if (!currentEditor) return;
                 currentEditor.focus();
-                editorFlashDecorationsRef.current = currentEditor.deltaDecorations(
-                    editorFlashDecorationsRef.current,
-                    [
-                        {
-                            range: new monaco.Range(lineNum, 1, lineNum, 1),
-                            options: {
-                                isWholeLine: true,
-                                className: "editor-line-flash",
-                            },
-                        },
-                    ]
-                );
-                editorFlashTimerRef.current = window.setTimeout(() => {
-                    editorFlashTimerRef.current = null;
-                    const ed = editorRef.current;
-                    if (ed && editorFlashDecorationsRef.current.length > 0) {
-                        editorFlashDecorationsRef.current = ed.deltaDecorations(
-                            editorFlashDecorationsRef.current,
-                            []
-                        );
+
+                const editorDom = currentEditor.getDomNode();
+                const host =
+                    editorDom?.querySelector<HTMLElement>(".overflow-guard") ?? editorDom;
+                if (!host) return;
+
+                const overlay = document.createElement("div");
+                overlay.className = "editor-line-flash-overlay";
+
+                const updatePosition = () => {
+                    const top =
+                        currentEditor.getTopForLineNumber(lineNum) - currentEditor.getScrollTop();
+                    const bottom =
+                        currentEditor.getBottomForLineNumber(lineNum) -
+                        currentEditor.getScrollTop();
+                    const lineHeight = currentEditor.getOption(
+                        monaco.editor.EditorOption.lineHeight
+                    );
+                    const layoutInfo = currentEditor.getLayoutInfo();
+                    overlay.style.left = `${layoutInfo.contentLeft}px`;
+                    overlay.style.width = `${layoutInfo.contentWidth}px`;
+                    overlay.style.top = `${top}px`;
+                    overlay.style.height = `${Math.max(lineHeight, bottom - top)}px`;
+                };
+                updatePosition();
+                host.appendChild(overlay);
+
+                const scrollSub = currentEditor.onDidScrollChange(updatePosition);
+                let cleaned = false;
+                let fallbackTimer: number | null = null;
+                const cleanup = () => {
+                    if (cleaned) return;
+                    cleaned = true;
+                    scrollSub.dispose();
+                    if (fallbackTimer != null) window.clearTimeout(fallbackTimer);
+                    overlay.remove();
+                    if (editorFlashCleanupRef.current === cleanup) {
+                        editorFlashCleanupRef.current = null;
                     }
-                }, 650);
+                };
+                overlay.addEventListener("animationend", cleanup, { once: true });
+                fallbackTimer = window.setTimeout(cleanup, 700);
+                editorFlashCleanupRef.current = cleanup;
             });
         },
-        [editorRef, previewBoxRef]
+        [editorRef, previewBoxRef, clearEditorFlash]
     );
 
     // ── Markdown components ───────────────────────────────────────────────────

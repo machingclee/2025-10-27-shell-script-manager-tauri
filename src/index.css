@@ -170,13 +170,32 @@ button:active,
     display: none !important;
 }
 
-/* Monaco line highlight injected via deltaDecorations on preview→editor double-click.
-   Uses the exact same @keyframes preview-flash animation as the previewer. */
-.monaco-editor .view-overlays .cdr.editor-line-flash,
-.editor-line-flash {
-    top: 0;
+/* Editor line flash overlay on preview→editor double-click.
+   Matches @keyframes preview-flash (600ms ease-out, 30% peak rgba(99, 179, 237, 0.35),
+   3px radius), using GPU-composited opacity so WKWebView always paints it cleanly. */
+@keyframes editor-line-flash-opacity {
+    0% {
+        opacity: 0;
+    }
+    30% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+.editor-line-flash-overlay {
+    position: absolute;
+    pointer-events: none;
+    z-index: 2;
     border-radius: 3px;
-    animation: preview-flash 600ms ease-out forwards !important;
+    background-color: rgba(99, 179, 237, 0.35);
+    will-change: opacity;
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+    -webkit-animation: editor-line-flash-opacity 600ms ease-out forwards;
+    animation: editor-line-flash-opacity 600ms ease-out forwards;
 }
 
 mark.search-mark {
