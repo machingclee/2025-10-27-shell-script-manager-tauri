@@ -1,7 +1,6 @@
 import { AppStateDTO } from "@/types/dto";
 import rootFolderSlice from "../slices/rootFolderSlice";
 import { baseApi } from "./baseApi";
-import { invoke } from "@tauri-apps/api/core";
 
 export const appStateApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
@@ -25,21 +24,6 @@ export const appStateApi = baseApi.injectEndpoints({
                         rootFolderSlice.actions.setSelectedRootFolderId(data.lastOpenedFolderId)
                     );
                 }
-
-                // Apply dark mode on app startup. Only the window chrome is touched
-                // here — persisting dark mode is the updateAppState mutation's job.
-                if (data?.darkMode !== undefined) {
-                    try {
-                        if (data.darkMode) {
-                            document.documentElement.classList.add("dark");
-                        } else {
-                            document.documentElement.classList.remove("dark");
-                        }
-                        await invoke("set_title_bar_color", { isDark: data.darkMode });
-                    } catch (error) {
-                        console.error("[appStateApi] Failed to apply dark mode:", error);
-                    }
-                }
             },
         }),
 
@@ -60,21 +44,7 @@ export const appStateApi = baseApi.injectEndpoints({
                     })
                 );
 
-                // Apply dark mode change immediately if it's being updated.
-                // The PUT above already persists it; this only syncs the window chrome.
-                if (updates.darkMode !== undefined) {
-                    try {
-                        if (updates.darkMode) {
-                            document.documentElement.classList.add("dark");
-                        } else {
-                            document.documentElement.classList.remove("dark");
-                        }
-                        await invoke("set_title_bar_color", { isDark: updates.darkMode });
-                    } catch (error) {
-                        console.error("[appStateApi] Failed to apply dark mode update:", error);
-                    }
-                }
-
+                // Apply the change immediately; the PUT above is what persists it.
                 try {
                     await queryFulfilled;
                 } catch {

@@ -3,7 +3,6 @@ import ReactDOM from "react-dom/client";
 import { Provider } from "react-redux";
 import { store } from "../store/store";
 import MarkdownEditor from "../app-component/ScriptsColumn/MarkdownEditor";
-import { appStateApi } from "../store/api/appStateApi";
 import { useAppSelector, useAppDispatch } from "../store/hooks";
 import configSlice from "../store/slices/configSlice";
 import { invoke } from "@tauri-apps/api/core";
@@ -53,13 +52,6 @@ function MarkdownWindowContent() {
         }
     }, [dispatch]);
 
-    // Fetch app state to get dark mode setting
-    const { data: appState } = appStateApi.endpoints.getAppState.useQuery(undefined, {
-        skip: !backendPort,
-    });
-
-    const darkMode = appState?.darkMode ?? false;
-
     useEffect(() => {
         // Get scriptId and editMode from URL query parameters
         const params = new URLSearchParams(window.location.search);
@@ -78,21 +70,17 @@ function MarkdownWindowContent() {
         );
     }, []);
 
-    // Apply dark mode class to html element, and reveal window only after first paint
+    // Dark is the only supported theme. Reveal the window only after the first
+    // paint so the user never sees the placeholder background.
     useEffect(() => {
-        if (darkMode) {
-            document.documentElement.classList.add("dark");
-        } else {
-            document.documentElement.classList.remove("dark");
-        }
-        // Remove dark placeholder bg from #root and reveal the window
+        document.documentElement.classList.add("dark");
         const root = document.getElementById("root");
         if (root) root.style.removeProperty("background");
         document.documentElement.classList.add("ready");
-    }, [darkMode]);
+    }, []);
 
     return (
-        <div className="h-screen w-screen flex flex-col bg-white dark:bg-neutral-800 rounded-xl overflow-hidden border border-gray-200 dark:border-neutral-700">
+        <div className="h-screen w-screen flex flex-col bg-neutral-800 rounded-xl overflow-hidden border border-neutral-700">
             <div className="flex-1 overflow-hidden">
                 {scriptId ? (
                     <MarkdownEditor scriptId={scriptId} port={backendPort} />

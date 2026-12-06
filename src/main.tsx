@@ -9,6 +9,10 @@ import { StyledEngineProvider } from "@mui/material/styles";
 import { isExternalHref, openExternalLink } from "./lib/openExternalLink";
 import { TauriClickToComponent } from "./components/TauriClickToComponent";
 
+// Dark is the only supported theme. Set here as well as in index.html so the
+// app stays dark even if the HTML shell is loaded without the class.
+document.documentElement.classList.add("dark");
+
 // Intercept all link clicks and open them in the default browser
 document.addEventListener("click", (e) => {
     const target = (e.target as HTMLElement).closest("a");

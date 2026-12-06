@@ -414,47 +414,6 @@ async fn get_backend_startup_status() -> BackendStartupStatus {
     }
 }
 
-/// Match the native title bar to the app theme. Dark mode is persisted by the
-/// frontend through PUT /app-state — this command only touches the window chrome,
-/// so it must not write app state itself.
-#[allow(unused_variables)]
-#[tauri::command]
-async fn set_title_bar_color(app: tauri::AppHandle, is_dark: bool) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(window) = app.get_webview_window("main") {
-            let ns_window_ptr = window
-                .ns_window()
-                .map_err(|e| format!("ns_window failed: {:?}", e))? as usize;
-
-            // AppKit APIs must run on the main thread. Async commands run on Tokio.
-            window
-                .run_on_main_thread(move || {
-                    use cocoa::base::id;
-                    use std::ffi::CString;
-
-                    unsafe {
-                        let ns_window = ns_window_ptr as id;
-                        // NSAppearanceNameDarkAqua / NSAppearanceNameAqua
-                        let name = if is_dark {
-                            "NSAppearanceNameDarkAqua"
-                        } else {
-                            "NSAppearanceNameAqua"
-                        };
-                        let c_name = CString::new(name).expect("appearance name");
-                        let appearance_name: id =
-                            msg_send![class!(NSString), stringWithUTF8String: c_name.as_ptr()];
-                        let appearance: id =
-                            msg_send![class!(NSAppearance), appearanceNamed: appearance_name];
-                        let _: () = msg_send![ns_window, setAppearance: appearance];
-                    }
-                })
-                .map_err(|e| format!("run_on_main_thread failed: {:?}", e))?;
-        }
-    }
-    Ok(())
-}
-
 #[tauri::command]
 async fn get_images_dir(app_handle: tauri::AppHandle) -> Result<String, String> {
     let db_path = get_database_path(&app_handle)?;
@@ -679,7 +638,6 @@ pub fn run() {
             get_backend_port,
             check_backend_health,
             get_backend_startup_status,
-            set_title_bar_color,
             write_and_open_html,
             get_images_dir,
             save_pasted_image,
@@ -1576,13 +1534,28 @@ async fn setup_subwindow_appearance(app: tauri::AppHandle, label: String) -> Res
 // Setup macOS window appearance
 #[cfg(target_os = "macos")]
 fn setup_macos_window(app: &tauri::App) {
-    use cocoa::appkit::{NSWindow, NSWindowButton, NSWindowStyleMask, NSWindowTitleVisibility};
+    use cocoa::appkit::{
+        NSApplication, NSWindow, NSWindowButton, NSWindowStyleMask, NSWindowTitleVisibility,
+    };
     use cocoa::base::{id, nil, YES};
 
     if let Some(window) = app.get_webview_window("main") {
         unsafe {
             if let Ok(ns_window) = window.ns_window() {
                 let ns_window = ns_window as id;
+
+                // Dark is the only supported theme: pin the app-wide appearance so
+                // title bars, menus and every window (including subwindows) stay
+                // dark regardless of the macOS appearance setting.
+                let dark_name =
+                    std::ffi::CString::new("NSAppearanceNameDarkAqua").expect("appearance name");
+                let appearance_name: id =
+                    msg_send![class!(NSString), stringWithUTF8String: dark_name.as_ptr()];
+                let appearance: id =
+                    msg_send![class!(NSAppearance), appearanceNamed: appearance_name];
+                let _: () = msg_send![ns_window, setAppearance: appearance];
+                let ns_app: id = NSApplication::sharedApplication(nil);
+                let _: () = msg_send![ns_app, setAppearance: appearance];
 
                 // Make title bar transparent and blended
                 ns_window.setTitlebarAppearsTransparent_(YES);
@@ -1734,13 +1707,6 @@ fn setup_macos_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
         &[&undo, &redo_item, &cut, &copy, &paste, &select_all, &focus_search],
     )?;
 
-    // View menu
-    let dark_mode_toggle = MenuItemBuilder::with_id("toggle_dark_mode", "Toggle Dark Mode")
-        .accelerator("Cmd+D")
-        .build(app)?;
-
-    let view_menu = Submenu::with_items(app, "View", true, &[&dark_mode_toggle])?;
-
     // App menu with Quit (this appears first with the app name on macOS)
     let quit = PredefinedMenuItem::quit(app, None)?;
 
@@ -1749,7 +1715,6 @@ fn setup_macos_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
     let menu = MenuBuilder::new(app)
         .item(&app_menu)
         .item(&edit_menu)
-        .item(&view_menu)
         .build()?;
 
     app.set_menu(menu)?;
@@ -1766,14 +1731,6 @@ fn setup_menu_handlers(app: &tauri::App) {
         if event.id() == "redo" {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.eval("document.execCommand('redo')");
-            }
-        }
-
-        if event.id() == "toggle_dark_mode" {
-            if let Some(window) = app.get_webview_window("main") {
-                window.emit("toggle-dark-mode", ()).unwrap_or_else(|e| {
-                    eprintln!("Failed to emit toggle-dark-mode event: {}", e);
-                });
             }
         }
 

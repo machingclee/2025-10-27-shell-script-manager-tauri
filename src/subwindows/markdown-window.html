@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
     <head>
         <meta charset="UTF-8" />
         <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+        <meta name="color-scheme" content="dark" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Markdown Editor</title>
         <!-- Ensure styles are loaded before content -->
         <style>
             /* Hide until React has painted to avoid white flash */
-            html { visibility: hidden; background: transparent !important; }
+            html { visibility: hidden; background: transparent !important; color-scheme: dark; }
             html.ready { visibility: visible; }
             /* Transparent window background so rounded corners cut through */
             html, body, #root {

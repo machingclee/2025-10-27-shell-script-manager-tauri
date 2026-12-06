@@ -4,7 +4,7 @@
 
 ### Overview
 
-The application uses Tauri's `WebviewWindow` API to create separate native windows. Each window runs its own webview with shared Redux state, allowing for synchronized settings like dark mode.
+The application uses Tauri's `WebviewWindow` API to create separate native windows. Each window runs its own webview with its own Redux store instance, so cross-window settings are synced through the backend API and Tauri events.
 
 ### Step-by-Step Guide
 
@@ -26,7 +26,7 @@ export default function MyCustomComponent({ someId }: { someId?: number }) {
 }
 ```
 
-**Important:** Use Tailwind's `dark:` prefix for dark mode styling.
+**Important:** The app is dark-only. The window HTML sets `class="dark"`, and dark styling lives behind Tailwind's `dark:` prefix.
 
 ##### Create Window Entry Point
 
@@ -40,20 +40,12 @@ import { Provider } from "react-redux";
 import { store } from "../store/store";
 import MyCustomComponent from "../app-component/MyCustomComponent";
 import { BackendLoadingScreen } from "../components/BackendLoadingScreen";
-import { appStateApi } from "../store/api/appStateApi";
 import { useAppSelector } from "../store/hooks";
 import "../index.css";
 
 function MyWindowContent() {
     const [someId, setSomeId] = useState<number | undefined>(undefined);
     const backendPort = useAppSelector((s) => s.config.backendPort);
-
-    // Fetch app state to get dark mode setting
-    const { data: appState } = appStateApi.endpoints.getAppState.useQuery(undefined, {
-        skip: !backendPort,
-    });
-
-    const darkMode = appState?.darkMode ?? false;
 
     useEffect(() => {
         // Get parameters from URL query string
@@ -64,14 +56,11 @@ function MyWindowContent() {
         }
     }, []);
 
-    // Apply dark mode class to html element
+    // The app is dark-only: mark the document as dark (the window HTML also
+    // sets class="dark" so the first paint is already dark).
     useEffect(() => {
-        if (darkMode) {
-            document.documentElement.classList.add("dark");
-        } else {
-            document.documentElement.classList.remove("dark");
-        }
-    }, [darkMode]);
+        document.documentElement.classList.add("dark");
+    }, []);
 
     return <MyCustomComponent someId={someId} />;
 }
@@ -91,8 +80,8 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 
 - Wrap with `Provider` and pass the same `store` instance to share Redux state
 - Use `BackendLoadingScreen` to ensure backend is ready
-- Fetch `appState` using RTK Query to get dark mode setting
-- Apply `dark` class to `document.documentElement` based on dark mode
+- The window HTML sets `class="dark"` so the first paint is already dark
+- Optionally apply `dark` to `document.documentElement` in an effect
 - Extract URL parameters to pass data to your component
 
 ##### Create HTML Entry File
@@ -295,32 +284,23 @@ The `parent: "main"` property is **optional** and has trade-offs:
 
 **Important:** The `parent` property is **NOT required** to prevent child windows from closing the main app. This is handled by the Rust code checking window labels (see "App Shutdown vs Child Window Close" section).
 
-### Dark Mode Synchronization
+### Dark Theme
 
-Dark mode synchronization happens automatically through:
+The app is dark-only — there is no light/dark switch and no theme setting in
+`appState`. New windows should:
 
-1. **Shared Redux Store**: Both windows use the same store instance
-2. **RTK Query**: Fetches `appState` which includes `darkMode` setting
-3. **Class Application**: Applies/removes `dark` class on `document.documentElement`
+1. Put `class="dark"` on the `<html>` element in the window's HTML file (so the
+   first paint is already dark), and
+2. Optionally add the class from JavaScript with
+   `document.documentElement.classList.add("dark")`.
 
 ```tsx
-// This pattern syncs dark mode
-const { data: appState } = appStateApi.endpoints.getAppState.useQuery(undefined, {
-    skip: !backendPort,
-});
-
-const darkMode = appState?.darkMode ?? false;
-
 useEffect(() => {
-    if (darkMode) {
-        document.documentElement.classList.add("dark");
-    } else {
-        document.documentElement.classList.remove("dark");
-    }
-}, [darkMode]);
+    document.documentElement.classList.add("dark");
+}, []);
 ```
 
-When dark mode changes in the main window, RTK Query automatically updates all subscribed components across all windows, triggering the class update.
+Do not read a theme flag from `appState`; that field no longer exists.
 
 ### Inter-Window Communication
 
@@ -535,11 +515,11 @@ useEffect(() => {
 - Remove the `parent` property for independent window movement
 - Note: Removing `parent` is safe - the Rust close handler checks window labels, not parent relationships
 
-#### Dark Mode Not Syncing
+#### Window Is Not Dark
 
-- Ensure Redux Provider wraps your component
-- Verify `appStateApi` query is active (not skipped)
-- Check that `dark` class is applied to `document.documentElement`, not body
+- Add `class="dark"` to the `<html>` element of the window's HTML file
+- Check that `dark` is applied to `document.documentElement`, not body
+- Do not read a theme flag from `appState`; the app is dark-only
 
 #### Build Fails
 

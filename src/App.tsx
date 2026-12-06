@@ -323,8 +323,6 @@ function App() {
     const { data: appStateData } = appStateApi.endpoints.getAppState.useQueryState();
     const [updateAppState] = appStateApi.endpoints.updateAppState.useMutation();
 
-    const darkMode = appState?.darkMode ?? false;
-
     const folderSplitRef = useRef<HTMLDivElement>(null);
     const rightSplitRef = useRef<HTMLDivElement>(null);
     const isDraggingFolderRef = useRef(false);
@@ -358,12 +356,9 @@ function App() {
         }
     }, [appState, dispatch]);
 
-    // Listen for toggle dark mode event from menu
-    // Use refs to avoid re-registering the listener on every state change
-    const darkModeRef = useRef(darkMode);
+    // Refs keep the debounced persistence callbacks pointing at fresh state.
     const appStateDataRef = useRef(appStateData);
     const updateAppStateRef = useRef(updateAppState);
-    const listenerRegisteredRef = useRef(false);
 
     const persistFolderColumnWidth = useRef(
         debounce((widthPx: number) => {
@@ -481,36 +476,9 @@ function App() {
 
     // Keep refs up to date
     useEffect(() => {
-        darkModeRef.current = darkMode;
         appStateDataRef.current = appStateData;
         updateAppStateRef.current = updateAppState;
-    }, [darkMode, appStateData, updateAppState]);
-
-    // Register listener only ONCE on mount (with ref guard against StrictMode double-mount)
-    useEffect(() => {
-        // Guard against double registration in React StrictMode
-        if (listenerRegisteredRef.current) {
-            return;
-        }
-
-        listenerRegisteredRef.current = true;
-        console.log("[App] Registering toggle-dark-mode listener");
-
-        const unlisten = listen("toggle-dark-mode", () => {
-            console.log("[App] toggle-dark-mode event received");
-            const newDarkMode = !darkModeRef.current;
-            if (appStateDataRef.current) {
-                // Dark mode is applied automatically by the mutation's onQueryStarted
-                updateAppStateRef.current({ ...appStateDataRef.current, darkMode: newDarkMode });
-            }
-        });
-
-        return () => {
-            console.log("[App] Unregistering toggle-dark-mode listener");
-            unlisten.then((fn) => fn());
-            listenerRegisteredRef.current = false;
-        };
-    }, []); // Empty deps - only register once!
+    }, [appStateData, updateAppState]);
 
     // Bring all subwindows to the front when the main window gains focus
     useEffect(() => {

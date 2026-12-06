@@ -16,7 +16,6 @@ class GetAppStateQueryHandler(
         val state = appStateRepository.findFirstByOrderByIdAsc() ?: run {
             val created = ApplicationState(
                 lastOpenedFolderId = null,
-                darkMode = false,
                 folderColumnWidth = 280.0,
                 rightColumnWidth = 350.0
             )
@@ -26,7 +25,6 @@ class GetAppStateQueryHandler(
         return ApplicationStateDTO(
             id = state.id!!,
             lastOpenedFolderId = state.lastOpenedFolderId,
-            darkMode = state.darkMode,
             folderColumnWidth = state.folderColumnWidth ?: 280.0,
             rightColumnWidth = state.rightColumnWidth ?: 350.0,
             createdAt = state.createdAt ?: 0.0,

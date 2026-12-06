@@ -6,7 +6,6 @@ import com.scriptmanager.common.entity.ApplicationStateDTO
 data class UpdateAppStateCommand(
     val id: Int?,
     val lastOpenedFolderId: Int?,
-    val darkMode: Boolean,
     val folderColumnWidth: Double? = null,
     val rightColumnWidth: Double? = null,
     val createdAt: Double?,

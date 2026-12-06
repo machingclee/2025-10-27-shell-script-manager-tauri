@@ -63,7 +63,6 @@ export type ShellScriptResponse = {
 export type AppStateDTO = {
     id: number;
     lastOpenedFolderId: number;
-    darkMode: boolean;
     /** Pixel width of the home-screen folder column. Values ≤ 50 are legacy percents. */
     folderColumnWidth?: number;
     /** Shared pixel width of the history, log, and search column. */

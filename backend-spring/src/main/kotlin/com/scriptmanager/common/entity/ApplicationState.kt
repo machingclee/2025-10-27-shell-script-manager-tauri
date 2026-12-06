@@ -15,9 +15,6 @@ class ApplicationState(
     @Column(name = "last_opened_folder_id")
     var lastOpenedFolderId: Int? = null,
 
-    @Column(name = "dark_mode")
-    var darkMode: Boolean = false,
-
     @Column(name = "folder_column_width")
     var folderColumnWidth: Double? = 280.0,
 

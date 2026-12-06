@@ -11,7 +11,7 @@ A modern desktop application for macOS that helps users organize and execute she
 ```
 ┌─────────────────────────────────────────────┐
 │          Frontend (React + TypeScript)       │
-│  • Modern UI with dark mode support          │
+│  • Modern, dark-only UI                       │
 │  • RTK Query for state management            │
 │  • Drag-and-drop script organization         │
 └─────────────────┬───────────────────────────┘
@@ -636,11 +636,12 @@ fn setup_menu_handlers(app: &tauri::App) {
     use tauri::Emitter;
 
     app.on_menu_event(move |app, event| {
-        if event.id() == "toggle_dark_mode" {
+        if event.id() == "focus_search" {
             if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_focus();
                 // Emit event to frontend
-                window.emit("toggle-dark-mode", ()).unwrap_or_else(|e| {
-                    eprintln!("Failed to emit toggle-dark-mode event: {}", e);
+                window.emit("focus-search", ()).unwrap_or_else(|e| {
+                    eprintln!("Failed to emit focus-search event: {}", e);
                 });
             }
         }
@@ -655,24 +656,14 @@ fn setup_menu_handlers(app: &tauri::App) {
 import { listen } from "@tauri-apps/api/event";
 
 useEffect(() => {
-  const unlisten = listen("toggle-dark-mode", () => {
-    const newDarkMode = !darkMode;
-    if (appStateData) {
-      updateAppState({ ...appStateData, darkMode: newDarkMode });
-    }
-
-    // Apply immediately for better UX
-    if (newDarkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+  const unlisten = listen("focus-search", () => {
+    focusSearchField();
   });
 
   return () => {
     unlisten.then((fn) => fn());
   };
-}, [darkMode, updateAppState, appStateData]);
+}, [focusSearchField]);
 ```
 
 ---
@@ -920,12 +911,11 @@ $ ./backend-native --server.port=8080
 - Opens in native Terminal.app (macOS)
 - Preserves shell environment ($PATH, aliases, etc.)
 
-### 3. **Dark Mode Support**
+### 3. **Dark-Only UI**
 
-- System-integrated dark mode
-- Toggle via menu (Cmd+Shift+D)
-- Persists across sessions
-- Native title bar color updates
+- The app always runs in dark mode (no toggle, no persisted preference)
+- Dark from the very first paint, with no white flash on launch
+- Native window appearance, title bar, and menus are pinned to dark
 
 ### 4. **Native macOS Integration**
 
@@ -1031,7 +1021,6 @@ yarn tauri build
 AppState (application_state)
 ├── id (PRIMARY KEY)
 ├── last_opened_folder_id (NULLABLE)
-├── dark_mode (BOOLEAN)
 ├── created_at
 └── created_at_hk
 
