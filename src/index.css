@@ -170,21 +170,13 @@ button:active,
     display: none !important;
 }
 
-/* Monaco line highlight injected via deltaDecorations on preview→editor double-click */
-@keyframes editor-line-flash {
-    0% {
-        background-color: transparent;
-    }
-    25% {
-        background-color: rgba(99, 179, 237, 0.35);
-    }
-    100% {
-        background-color: transparent;
-    }
-}
-
+/* Monaco line highlight injected via deltaDecorations on preview→editor double-click.
+   Uses the exact same @keyframes preview-flash animation as the previewer. */
+.monaco-editor .view-overlays .cdr.editor-line-flash,
 .editor-line-flash {
-    animation: editor-line-flash 700ms ease-out !important;
+    top: 0;
+    border-radius: 3px;
+    animation: preview-flash 600ms ease-out forwards !important;
 }
 
 mark.search-mark {

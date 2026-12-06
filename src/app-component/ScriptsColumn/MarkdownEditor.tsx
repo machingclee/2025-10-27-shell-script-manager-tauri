@@ -118,7 +118,8 @@ export default function MarkdownEditor({
                 patchEditorState({
                     tabId,
                     editContent: latestContentRef.current,
-                    editorScrollTop: monacoEditorRef.current?.getScrollTop() ?? 0,
+                    editorScrollTop:
+                        monacoEditorRef.current?.getScrollTop() ?? savedEditorScrollRef.current,
                 })
             );
             dispatchRef.current(
@@ -246,6 +247,16 @@ export default function MarkdownEditor({
     }, [ts?.saveDialogRequested]);
 
     const activeTabId = useAppSelector((s) => s.app.tab.activeTabId);
+
+    // Defer mounting Monaco until the editor pane is actually visible for the
+    // first time so WKWebView never initializes Monaco inside a 0x0 display:none
+    // container (which collapses all lines onto one overlapping line). Once
+    // mounted, keep it mounted so toggling modes preserves undo/scroll state.
+    const isEditorVisible = editViewMode !== "preview" && (!embedded || tabId === activeTabId);
+    const [editorMounted, setEditorMounted] = useState(() => isEditorVisible);
+    useEffect(() => {
+        if (isEditorVisible) setEditorMounted(true);
+    }, [isEditorVisible]);
 
     // Shared window-level keyboard shortcuts
     // Only the active tab (or a subwindow) should respond — all tab editors are mounted
@@ -505,19 +516,22 @@ export default function MarkdownEditor({
                             display: editViewMode === "preview" ? "none" : undefined,
                         }}
                     >
-                        <MarkdownCodeEditor
-                            editContent={editContent}
-                            fontSize={fontSize}
-                            savedScrollTop={savedEditorScrollRef.current}
-                            editorRef={monacoEditorRef}
-                            onChange={(code) => {
-                                setEditContent(code);
-                                latestContentRef.current = code;
-                                patch({ hasChanges: true, edited: false });
-                                pushHistory(code);
-                            }}
-                            onScrollPreviewToLine={scrollPreviewToLine}
-                        />
+                        {editorMounted && (
+                            <MarkdownCodeEditor
+                                editContent={editContent}
+                                fontSize={fontSize}
+                                savedScrollTop={savedEditorScrollRef.current}
+                                editorRef={monacoEditorRef}
+                                isVisible={isEditorVisible}
+                                onChange={(code) => {
+                                    setEditContent(code);
+                                    latestContentRef.current = code;
+                                    patch({ hasChanges: true, edited: false });
+                                    pushHistory(code);
+                                }}
+                                onScrollPreviewToLine={scrollPreviewToLine}
+                            />
+                        )}
                     </div>
 
                     {/* Divider */}

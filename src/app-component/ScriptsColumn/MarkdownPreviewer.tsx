@@ -755,6 +755,19 @@ export default function MarkdownPreviewer({
     // ── Editor ↔ Preview cross-navigation ────────────────────────────────────
 
     const editorFlashDecorationsRef = useRef<string[]>([]);
+    const editorFlashTimerRef = useRef<number | null>(null);
+    const editorFlashRafRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (editorFlashTimerRef.current != null) {
+                window.clearTimeout(editorFlashTimerRef.current);
+            }
+            if (editorFlashRafRef.current != null) {
+                cancelAnimationFrame(editorFlashRafRef.current);
+            }
+        };
+    }, []);
 
     // ── TOC sidebar ───────────────────────────────────────────────────────────
     // Sits beside the preview once the inline [TOC] block scrolls out of view.
@@ -845,38 +858,98 @@ export default function MarkdownPreviewer({
 
     const handlePreviewDoubleClick = useCallback(
         (e: React.MouseEvent) => {
+            let lineAttr: string | null = null;
             let el = e.target as HTMLElement | null;
-            while (el) {
-                const lineAttr = el.getAttribute("data-source-line");
-                if (lineAttr) {
-                    const lineNum = Math.max(1, parseInt(lineAttr, 10));
-                    const editor = editorRef.current;
-                    if (editor) {
-                        editor.revealLineInCenter(lineNum);
-                        editor.setPosition({ lineNumber: lineNum, column: 1 });
-                        editor.focus();
-                        editorFlashDecorationsRef.current = editor.deltaDecorations(
-                            editorFlashDecorationsRef.current,
-                            [
-                                {
-                                    range: new monaco.Range(lineNum, 1, lineNum, 1),
-                                    options: { isWholeLine: true, className: "editor-line-flash" },
-                                },
-                            ]
-                        );
-                        setTimeout(() => {
-                            editorFlashDecorationsRef.current = editor.deltaDecorations(
-                                editorFlashDecorationsRef.current,
-                                []
-                            );
-                        }, 700);
-                    }
+            while (el && el !== previewBoxRef.current) {
+                const attr = el.getAttribute("data-source-line");
+                if (attr) {
+                    lineAttr = attr;
                     break;
                 }
                 el = el.parentElement;
             }
+            // Fallback when double-clicking empty horizontal space on a line
+            // (e.g. left/right margins outside the centered content column).
+            if (!lineAttr && previewBoxRef.current) {
+                const candidates = Array.from(
+                    previewBoxRef.current.querySelectorAll<HTMLElement>("[data-source-line]")
+                );
+                let bestHeight = Infinity;
+                for (const candidate of candidates) {
+                    const rect = candidate.getBoundingClientRect();
+                    if (rect.height > 0 && rect.top <= e.clientY && e.clientY <= rect.bottom) {
+                        if (rect.height <= bestHeight) {
+                            bestHeight = rect.height;
+                            lineAttr = candidate.getAttribute("data-source-line");
+                        }
+                    }
+                }
+            }
+            if (!lineAttr) return;
+
+            const editor = editorRef.current;
+            const model = editor?.getModel();
+            if (!editor || !model) return;
+
+            const parsed = parseInt(lineAttr, 10);
+            if (Number.isNaN(parsed)) return;
+            const lineNum = Math.min(Math.max(1, parsed), model.getLineCount());
+
+            // Clear the previewer's native double-click word selection so focus
+            // transfers cleanly to Monaco in WKWebView.
+            window.getSelection()?.removeAllRanges();
+
+            editor.setPosition({ lineNumber: lineNum, column: 1 });
+            editor.revealLineInCenter(lineNum, monaco.editor.ScrollType.Immediate);
+            editor.focus();
+
+            // Cancel any in-flight flash and strip the old decoration first so
+            // re-triggering on the same line always restarts the CSS animation.
+            if (editorFlashTimerRef.current != null) {
+                window.clearTimeout(editorFlashTimerRef.current);
+                editorFlashTimerRef.current = null;
+            }
+            if (editorFlashRafRef.current != null) {
+                cancelAnimationFrame(editorFlashRafRef.current);
+                editorFlashRafRef.current = null;
+            }
+            if (editorFlashDecorationsRef.current.length > 0) {
+                editorFlashDecorationsRef.current = editor.deltaDecorations(
+                    editorFlashDecorationsRef.current,
+                    []
+                );
+            }
+
+            editorFlashRafRef.current = requestAnimationFrame(() => {
+                editorFlashRafRef.current = null;
+                const currentEditor = editorRef.current;
+                if (!currentEditor) return;
+                currentEditor.focus();
+                editorFlashDecorationsRef.current = currentEditor.deltaDecorations(
+                    editorFlashDecorationsRef.current,
+                    [
+                        {
+                            range: new monaco.Range(lineNum, 1, lineNum, 1),
+                            options: {
+                                isWholeLine: true,
+                                className: "editor-line-flash",
+                            },
+                        },
+                    ]
+                );
+                editorFlashTimerRef.current = window.setTimeout(() => {
+                    editorFlashTimerRef.current = null;
+                    const ed = editorRef.current;
+                    if (ed && editorFlashDecorationsRef.current.length > 0) {
+                        editorFlashDecorationsRef.current = ed.deltaDecorations(
+                            editorFlashDecorationsRef.current,
+                            []
+                        );
+                    }
+                }, 650);
+            });
         },
-        [editorRef]
+        [editorRef, previewBoxRef]
     );
 
     // ── Markdown components ───────────────────────────────────────────────────
