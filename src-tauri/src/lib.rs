@@ -1722,7 +1722,9 @@ fn setup_app_delegate() {
 // Setup macOS menu with keyboard shortcuts
 #[cfg(target_os = "macos")]
 fn setup_macos_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, Submenu};
+    use tauri::menu::{
+        AboutMetadataBuilder, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, Submenu,
+    };
 
     // Edit menu with standard shortcuts
     let undo = PredefinedMenuItem::undo(app, None)?;
@@ -1744,10 +1746,28 @@ fn setup_macos_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
         &[&undo, &redo_item, &cut, &copy, &paste, &select_all, &focus_search],
     )?;
 
-    // App menu with Quit (this appears first with the app name on macOS)
-    let quit = PredefinedMenuItem::quit(app, None)?;
+    // App menu (this appears first with the app name on macOS)
+    let about_metadata = AboutMetadataBuilder::new()
+        .name(Some("Shell Script Manager"))
+        .version(Some(app.package_info().version.to_string()))
+        // Suppress AppKit's Info.plist CFBundleVersion fallback so the panel
+        // displays "Version X.Y.Z" instead of "Version X.Y.Z (X.Y.Z)".
+        .short_version(Some(""))
+        .build();
+    let about = PredefinedMenuItem::about(
+        app,
+        Some("About Shell Script Manager"),
+        Some(about_metadata),
+    )?;
+    let separator = PredefinedMenuItem::separator(app)?;
+    let quit = PredefinedMenuItem::quit(app, Some("Quit Shell Script Manager"))?;
 
-    let app_menu = Submenu::with_items(app, "Shell Script Manager", true, &[&quit])?;
+    let app_menu = Submenu::with_items(
+        app,
+        "Shell Script Manager",
+        true,
+        &[&about, &separator, &quit],
+    )?;
 
     let menu = MenuBuilder::new(app)
         .item(&app_menu)
