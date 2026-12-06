@@ -1,6 +1,6 @@
 [package]
 name = "shell-script-manager"
-version = "2.5.2"
+version = "2.6.0"
 description = "An application to manager shell scripts."
 authors = ["Ching-Cheong Lee"]
 edition = "2021"
