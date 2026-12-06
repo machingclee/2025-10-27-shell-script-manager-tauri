@@ -36,6 +36,10 @@ export function BackendLoadingScreen({ children }: { children: React.ReactNode }
 
   if (!isBackendReady && isChecking) {
     const isSlowStart = checkAttempts > maxAttempts;
+    // Health probes fail while a freshly launched backend is still running
+    // Flyway/H2 before Tomcat can answer /health. Keep those early failures
+    // neutral instead of painting them as errors.
+    const isFirstBoot = processStatus.startsWith('running') && checkAttempts < 20;
     const localhostTarget = backendPort != null ? `localhost:${backendPort}` : 'localhost';
 
     return (
@@ -60,11 +64,16 @@ export function BackendLoadingScreen({ children }: { children: React.ReactNode }
             <p className="text-xs text-neutral-500 dark:text-neutral-400 font-mono">
               process: {processStatus}
             </p>
-            {lastError && (
-              <p className="text-xs text-red-600 dark:text-red-400 font-mono break-all">
-                {lastError}
-              </p>
-            )}
+            {lastError &&
+              (isFirstBoot ? (
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 font-mono break-all">
+                  Still starting — the health check has not answered yet; retrying…
+                </p>
+              ) : (
+                <p className="text-xs text-red-600 dark:text-red-400 font-mono break-all">
+                  {lastError}
+                </p>
+              ))}
 
             <div className="mt-4 text-left rounded-md border border-neutral-300 dark:border-neutral-700 bg-neutral-950 text-neutral-100 overflow-hidden">
               <div className="px-3 py-1.5 text-[10px] uppercase tracking-wide text-neutral-400 border-b border-neutral-800">

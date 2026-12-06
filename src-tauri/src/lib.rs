@@ -11,6 +11,7 @@ use std::io::{BufRead, BufReader};
 use std::process::{Child, Command};
 #[cfg(not(debug_assertions))]
 use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use tauri::{Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
@@ -22,6 +23,18 @@ pub static SPRING_BOOT_PROCESS: OnceLock<Arc<Mutex<Option<Child>>>> = OnceLock::
 /// fresh port and swaps this value, and the frontend picks the new port up on
 /// its next health poll.
 pub static BACKEND_PORT: OnceLock<Arc<RwLock<u16>>> = OnceLock::new();
+/// A cold Spring Boot start opens the H2 database and runs Flyway before
+/// `/health` can answer, and Tomcat accepts the connection while that happens.
+/// A short client timeout therefore reports a busy-but-healthy backend as an
+/// error, so probes wait long enough for the boot to finish.
+const HEALTH_PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+/// How long a first launch may take before probe failures are shown as errors.
+const FIRST_BOOT_GRACE: std::time::Duration = std::time::Duration::from_secs(60);
+/// Flips once `/health` has answered successfully. After that point a crash
+/// restart must surface its failures immediately instead of being hidden.
+static BACKEND_EVER_HEALTHY: AtomicBool = AtomicBool::new(false);
+/// Start of the first-boot grace window, set when the backend is launched.
+static BACKEND_BOOT_STARTED: OnceLock<std::time::Instant> = OnceLock::new();
 pub static BACKEND_LOGS: OnceLock<Arc<Mutex<Vec<String>>>> = OnceLock::new();
 pub static CLEANUP_DONE: OnceLock<Arc<Mutex<bool>>> = OnceLock::new();
 #[cfg(target_os = "macos")]
@@ -351,7 +364,7 @@ async fn probe_backend_health() -> (bool, Option<u16>, Option<String>) {
     };
 
     let client = match reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(2))
+        .timeout(HEALTH_PROBE_TIMEOUT)
         .build()
     {
         Ok(client) => client,
@@ -369,6 +382,7 @@ async fn probe_backend_health() -> (bool, Option<u16>, Option<String>) {
         Ok(response) => {
             let status = response.status();
             if status.is_success() {
+                BACKEND_EVER_HEALTHY.store(true, Ordering::Relaxed);
                 (true, Some(port), None)
             } else {
                 let body = response.text().await.unwrap_or_default();
@@ -394,11 +408,31 @@ async fn check_backend_health() -> Result<bool, String> {
     Ok(healthy)
 }
 
+/// True while a freshly launched backend is still booting. Probe failures in
+/// this window are expected (Flyway + H2 + Tomcat startup), so the loading
+/// screen must not present them as configuration errors.
+fn backend_is_first_boot(process_status: &str) -> bool {
+    if BACKEND_EVER_HEALTHY.load(Ordering::Relaxed) {
+        return false;
+    }
+    if !process_status.starts_with("running") {
+        return false;
+    }
+    BACKEND_BOOT_STARTED
+        .get()
+        .map(|started| started.elapsed() < FIRST_BOOT_GRACE)
+        .unwrap_or(false)
+}
+
 #[tauri::command]
 async fn get_backend_startup_status() -> BackendStartupStatus {
     let (healthy, port, last_error) = probe_backend_health().await;
     let process_status = backend_process_status();
+    let booting = backend_is_first_boot(&process_status);
+
     note_status_change("process", &process_status);
+    // Keep the detail in the log even while the UI hides it: it is the first
+    // thing to check when a boot never reaches healthy.
     if let Some(error) = last_error.as_ref() {
         note_status_change("health", error);
     } else if healthy {
@@ -409,7 +443,9 @@ async fn get_backend_startup_status() -> BackendStartupStatus {
         healthy,
         port,
         process_status,
-        last_error,
+        // A first boot is slow by nature; only a real failure (dead process,
+        // or the grace window expired) should reach the red error line.
+        last_error: if booting { None } else { last_error },
         logs: snapshot_backend_logs(),
     }
 }
@@ -1437,6 +1473,7 @@ fn init_spring_boot(app_handle: tauri::AppHandle) -> Result<(), String> {
         .set(Arc::new(RwLock::new(port)))
         .map_err(|_| "Failed to set backend port".to_string())?;
     push_backend_log(format!("Backend will use port: {port}"));
+    let _ = BACKEND_BOOT_STARTED.set(std::time::Instant::now());
 
     // Start Spring Boot backend (only in production mode)
     #[cfg(not(debug_assertions))]
