@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect, useMemo } from "react";
+import { memo, useRef, useCallback, useEffect, useMemo } from "react";
 import Editor, { loader } from "@monaco-editor/react";
 import type { editor as MonacoEditorNS } from "monaco-editor";
 import * as monaco from "monaco-editor";
@@ -21,7 +21,7 @@ export interface MarkdownCodeEditorProps {
     onScrollPreviewToLine: (lineNum: number, flash: boolean) => void;
 }
 
-export default function MarkdownCodeEditor({
+const MarkdownCodeEditor = memo(function MarkdownCodeEditor({
     editContent,
     fontSize,
     savedScrollTop,
@@ -31,25 +31,43 @@ export default function MarkdownCodeEditor({
     onScrollPreviewToLine,
 }: MarkdownCodeEditorProps) {
     const wrapperRef = useRef<HTMLDivElement>(null);
-    // Keep a stable ref so handleEditorMount (which captures on first mount)
-    // always calls the latest version of onScrollPreviewToLine.
+    const lastLayoutRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
+    // Keep stable refs so callbacks passed to Monaco/@monaco-editor/react never
+    // churn on parent re-renders.
     const onScrollRef = useRef(onScrollPreviewToLine);
     onScrollRef.current = onScrollPreviewToLine;
+    const onChangeRef = useRef(onChange);
+    onChangeRef.current = onChange;
 
-    const layoutEditor = useCallback(() => {
-        const editor = editorRef.current;
-        const wrapper = wrapperRef.current;
-        if (!editor || !wrapper) return;
-        const width = wrapper.clientWidth;
-        const height = wrapper.clientHeight;
-        if (width > 0 && height > 0) {
+    const handleEditorChange = useCallback((value: string | undefined) => {
+        onChangeRef.current(value ?? "");
+    }, []);
+
+    const layoutEditor = useCallback(
+        (force = false) => {
+            const editor = editorRef.current;
+            const wrapper = wrapperRef.current;
+            if (!editor || !wrapper) return;
+            const rect = wrapper.getBoundingClientRect();
+            const width = Math.floor(rect.width);
+            const height = Math.floor(rect.height);
+            if (width <= 0 || height <= 0) return;
+            if (
+                !force &&
+                lastLayoutRef.current.width === width &&
+                lastLayoutRef.current.height === height
+            ) {
+                return;
+            }
+            lastLayoutRef.current = { width, height };
             editor.layout({ width, height });
-        }
-    }, [editorRef]);
+        },
+        [editorRef]
+    );
 
-    // Observe the outer wrapper so split-pane drags, window resizes, and
-    // display:none -> visible transitions in WKWebView always re-layout Monaco
-    // with exact non-zero dimensions.
+    // Single ResizeObserver on the outer wrapper (automaticLayout is disabled so
+    // Monaco's internal float-width ResizeObserver cannot fight with ours and
+    // trigger double word-wrap flushes / flicker on every resize frame).
     useEffect(() => {
         const wrapper = wrapperRef.current;
         if (!wrapper) return;
@@ -64,11 +82,14 @@ export default function MarkdownCodeEditor({
     // preview -> mixed/plain, or switching back to this tab), force font
     // remeasurement and layout passes after WebKit finishes painting.
     useEffect(() => {
-        if (!isVisible) return;
+        if (!isVisible) {
+            lastLayoutRef.current = { width: 0, height: 0 };
+            return;
+        }
         let raf2 = -1;
         const raf1 = requestAnimationFrame(() => {
             monaco.editor.remeasureFonts();
-            layoutEditor();
+            layoutEditor(true);
             raf2 = requestAnimationFrame(() => {
                 layoutEditor();
             });
@@ -98,7 +119,7 @@ export default function MarkdownCodeEditor({
             // Measure the actual wrapper dimensions immediately and after paint
             // so Monaco never stays stuck at 5x5 on initial open.
             monaco.editor.remeasureFonts();
-            layoutEditor();
+            layoutEditor(true);
             requestAnimationFrame(() => {
                 layoutEditor();
                 if (savedScrollTop) {
@@ -117,7 +138,9 @@ export default function MarkdownCodeEditor({
 
     const editorOptions = useMemo<MonacoEditorNS.IStandaloneEditorConstructionOptions>(
         () => ({
-            automaticLayout: true,
+            // Layout is driven solely by our wrapper ResizeObserver below so we
+            // never race against Monaco's internal ResizeObserver on resize.
+            automaticLayout: false,
             fontSize,
             lineHeight: fontSize * 1.5,
             fontFamily: '"Fira code", "Fira Mono", Consolas, Menlo, Courier, monospace',
@@ -153,14 +176,16 @@ export default function MarkdownCodeEditor({
             <Editor
                 width="100%"
                 height="100%"
-                className="h-full"
+                className="h-full min-w-0 overflow-hidden"
                 defaultLanguage="markdown"
                 value={editContent}
                 theme="vs-dark"
                 onMount={handleEditorMount}
-                onChange={(value) => onChange(value ?? "")}
+                onChange={handleEditorChange}
                 options={editorOptions}
             />
         </div>
     );
-}
+});
+
+export default MarkdownCodeEditor;

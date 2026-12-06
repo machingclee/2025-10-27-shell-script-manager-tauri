@@ -94,6 +94,12 @@ export default function MarkdownEditor({
     const [imagesDir, setImagesDir] = useState<string | null>(null);
     const isDraggingRef = useRef(false);
     const [isDragging, setIsDragging] = useState(false);
+    const splitContainerRef = useRef<HTMLDivElement>(null);
+    const editorPaneRef = useRef<HTMLDivElement>(null);
+    const dragRatioRef = useRef(splitRatio);
+    if (!isDraggingRef.current) {
+        dragRatioRef.current = splitRatio;
+    }
 
     // Preview search open/close controlled here; query + results live in MarkdownPreviewer
     const [previewSearchOpen, setPreviewSearchOpen] = useState(false);
@@ -163,26 +169,53 @@ export default function MarkdownEditor({
     }, [editorReady]);
     // ─────────────────────────────────────────────────────────────────────────
 
-    // Split-pane drag handling
+    // Split-pane drag handling — update the editor pane width directly on the DOM
+    // inside rAF during drag so Redux (and App.tsx + all tabs) doesn't re-render
+    // at 60fps; commit the final splitRatio to Redux once on mouseup.
     useEffect(() => {
+        let rafId: number | null = null;
+        let pendingPct: number | null = null;
+        const applyWidth = () => {
+            rafId = null;
+            if (pendingPct === null) return;
+            dragRatioRef.current = pendingPct;
+            if (editorPaneRef.current) {
+                editorPaneRef.current.style.width = `${pendingPct}%`;
+            }
+            pendingPct = null;
+        };
         const onMove = (e: MouseEvent) => {
             if (!isDraggingRef.current) return;
-            const pct = (e.clientX / window.innerWidth) * 100;
-            patch({ splitRatio: Math.min(80, Math.max(20, pct)) });
+            const rect = splitContainerRef.current?.getBoundingClientRect();
+            const pct =
+                rect && rect.width > 0
+                    ? ((e.clientX - rect.left) / rect.width) * 100
+                    : (e.clientX / window.innerWidth) * 100;
+            pendingPct = Math.min(80, Math.max(20, pct));
+            if (rafId === null) {
+                rafId = requestAnimationFrame(applyWidth);
+            }
         };
         const onUp = () => {
+            if (!isDraggingRef.current) return;
+            if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+                applyWidth();
+            }
             isDraggingRef.current = false;
             setIsDragging(false);
             document.body.style.userSelect = "";
             document.body.style.cursor = "";
+            patch({ splitRatio: dragRatioRef.current });
         };
         window.addEventListener("mousemove", onMove);
         window.addEventListener("mouseup", onUp);
         return () => {
+            if (rafId !== null) cancelAnimationFrame(rafId);
             window.removeEventListener("mousemove", onMove);
             window.removeEventListener("mouseup", onUp);
         };
-    }, []);
+    }, [patch]);
 
     // Undo/redo is handled natively by Monaco. pushHistory is kept as a no-op
     // so call sites compile without changes (Monaco tracks its own history).
@@ -417,6 +450,20 @@ export default function MarkdownEditor({
         }
     }, []);
 
+    const handleEditorChange = useCallback(
+        (code: string) => {
+            setEditContent(code);
+            latestContentRef.current = code;
+            patch({ hasChanges: true, edited: false });
+            pushHistory(code);
+        },
+        [patch, pushHistory]
+    );
+
+    const handleSearchClose = useCallback(() => {
+        setPreviewSearchOpen(false);
+    }, []);
+
     const handleWindowDragStart = (e: React.MouseEvent) => {
         if (e.button !== 0) return;
         const target = e.target as HTMLElement;
@@ -492,11 +539,13 @@ export default function MarkdownEditor({
                 preview does the same to the preview pane, so the editor is not remounted. */}
             <div className="flex-1 overflow-hidden">
                 <div
+                    ref={splitContainerRef}
                     className="flex h-full"
                     style={{ userSelect: isDragging ? "none" : undefined }}
                 >
                     {/* Left: editor */}
                     <div
+                        ref={editorPaneRef}
                         className="relative h-full flex-shrink-0"
                         style={{
                             width:
@@ -504,7 +553,7 @@ export default function MarkdownEditor({
                                     ? "0"
                                     : editViewMode === "plain"
                                       ? "100%"
-                                      : `${splitRatio}%`,
+                                      : `${dragRatioRef.current}%`,
                             overflow: "hidden",
                             pointerEvents:
                                 editViewMode === "preview"
@@ -523,12 +572,7 @@ export default function MarkdownEditor({
                                 savedScrollTop={savedEditorScrollRef.current}
                                 editorRef={monacoEditorRef}
                                 isVisible={isEditorVisible}
-                                onChange={(code) => {
-                                    setEditContent(code);
-                                    latestContentRef.current = code;
-                                    patch({ hasChanges: true, edited: false });
-                                    pushHistory(code);
-                                }}
+                                onChange={handleEditorChange}
                                 onScrollPreviewToLine={scrollPreviewToLine}
                             />
                         )}
@@ -550,14 +594,14 @@ export default function MarkdownEditor({
 
                     {/* Right: live preview */}
                     <div
-                        className="h-full"
+                        className="h-full flex-1 min-w-0"
                         style={{
                             width:
                                 editViewMode === "preview"
                                     ? "100%"
                                     : editViewMode === "plain"
                                       ? "0"
-                                      : `${100 - splitRatio}%`,
+                                      : undefined,
                             overflow: "hidden",
                             pointerEvents: editViewMode === "plain" ? "none" : undefined,
                             display: editViewMode === "plain" ? "none" : undefined,
@@ -574,7 +618,7 @@ export default function MarkdownEditor({
                             onCheckboxToggle={handleCheckboxToggle}
                             searchOpen={previewSearchOpen}
                             searchInputRef={previewSearchInputRef}
-                            onSearchClose={() => setPreviewSearchOpen(false)}
+                            onSearchClose={handleSearchClose}
                         />
                     </div>
                 </div>

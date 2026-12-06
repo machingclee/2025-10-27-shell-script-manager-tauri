@@ -583,7 +583,7 @@ export interface MarkdownPreviewerProps {
     onSearchClose: () => void;
 }
 
-export default function MarkdownPreviewer({
+const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
     editContent,
     fontSize,
     imagesDir,
@@ -1737,7 +1737,9 @@ export default function MarkdownPreviewer({
             </div>
         </div>
     );
-}
+});
+
+export default MarkdownPreviewer;
 
 /** Imperative handle: lets MarkdownEditor call scrollPreviewToLine on the previewer. */
 export type ScrollPreviewToLineFn = (lineNum: number, flash: boolean) => void;
