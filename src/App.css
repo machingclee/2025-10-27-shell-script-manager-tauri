@@ -6,9 +6,9 @@
   filter: drop-shadow(0 0 2em #61dafb);
 }
 :root {
-  /* Using system default font from tailwind.config.ts */
+  /* Keep :root at 16px so 1rem spacing and context-menu sizing stay stable;
+     body sets the base UI font size via Tailwind's text-base in index.css. */
   font-size: 16px;
-  line-height: 24px;
   font-weight: 400;
 
   color: #f6f6f6;

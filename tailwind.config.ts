@@ -5,6 +5,16 @@ export default {
     content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}", "./src/subwindows/**/*.html"],
     theme: {
         extend: {
+            fontSize: {
+                xs: ["0.71875rem", { lineHeight: "1rem" }], // 11.5px (was 12px)
+                sm: ["0.8125rem", { lineHeight: "1.125rem" }], // 13px (was 14px)
+                base: ["0.875rem", { lineHeight: "1.25rem" }], // 14px (was 16px)
+                lg: ["1rem", { lineHeight: "1.5rem" }], // 16px (was 18px)
+                xl: ["1.125rem", { lineHeight: "1.625rem" }], // 18px (was 20px)
+                "2xl": ["1.375rem", { lineHeight: "1.875rem" }], // 22px (was 24px)
+                "3xl": ["1.75rem", { lineHeight: "2.125rem" }], // 28px (was 30px)
+                "4xl": ["2rem", { lineHeight: "2.375rem" }], // 32px (was 36px)
+            },
             fontFamily: {
                 sans: [
                     "-apple-system",

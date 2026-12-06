@@ -885,7 +885,7 @@ function App() {
                             <button
                                 tabIndex={-1}
                                 onClick={clearSearch}
-                                className="flex shrink-0 items-center justify-center bg-transparent px-1 text-[18px] text-gray-400 hover:text-gray-600 focus:outline-none dark:text-neutral-400 dark:hover:text-neutral-200"
+                                className="flex shrink-0 items-center justify-center bg-transparent px-1 text-[16px] text-gray-400 hover:text-gray-600 focus:outline-none dark:text-neutral-400 dark:hover:text-neutral-200"
                                 aria-label="Clear search"
                             >
                                 ×
