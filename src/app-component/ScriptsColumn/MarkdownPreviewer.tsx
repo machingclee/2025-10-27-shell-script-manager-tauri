@@ -13,6 +13,7 @@ import { Sun, Moon, Presentation, ChevronRight, ChevronLeft, ListTree, Copy, Che
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setPreviewDarkMode } from "@/store/slices/appSlice";
 import { remarkItemReference } from "@/lib/remarkItemReference";
+import { remarkDisplayMath } from "@/lib/remarkDisplayMath";
 import { runShellBlock } from "@/lib/runShellBlock";
 import ItemReference from "./ItemReference";
 import {
@@ -1197,7 +1198,10 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
             ] as any[],
         [rehypeSearchHighlightPlugin]
     );
-    const remarkPlugins = useMemo(() => [remarkGfm, remarkMath, remarkItemReference] as any[], []);
+    const remarkPlugins = useMemo(
+        () => [remarkGfm, remarkMath, remarkDisplayMath, remarkItemReference] as any[],
+        []
+    );
 
     // ── Render ────────────────────────────────────────────────────────────────
 
@@ -1711,6 +1715,11 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
                         fontWeight: "600",
                     },
                     "& mjx-container": { display: "inline-block", verticalAlign: "middle" },
+                    // Tailwind's Preflight sets `svg { display: block }`. A block
+                    // SVG ignores the container's `text-align`, so display math sat
+                    // at the left edge instead of being centered. Restore the
+                    // inline box MathJax centers.
+                    "& mjx-container > svg": { display: "inline-block" },
                     "& mjx-container[display='true']": {
                         display: "block",
                         textAlign: "center",

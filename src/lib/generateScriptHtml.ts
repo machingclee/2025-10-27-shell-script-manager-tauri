@@ -7,6 +7,7 @@ import rehypeHighlight from "rehype-highlight";
 import rehypeMathjax from "rehype-mathjax";
 import rehypeStringify from "rehype-stringify";
 import { scriptApi } from "@/store/api/scriptApi";
+import { remarkDisplayMath } from "@/lib/remarkDisplayMath";
 import markdownHTMLTemplate from "@/app-component/ScriptsColumn/markdownHTMLTemplate";
 import type { AppDispatch } from "@/store/store";
 
@@ -217,6 +218,7 @@ export async function generateScriptHtml(
         .use(remarkParse)
         .use(remarkGfm)
         .use(remarkMath)
+        .use(remarkDisplayMath)
         .use(remarkRehype, { allowDangerousHtml: true })
         .use(rehypeHeadingIds)
         .use(rehypeToc)
