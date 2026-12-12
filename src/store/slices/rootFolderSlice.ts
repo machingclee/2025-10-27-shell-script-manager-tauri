@@ -6,6 +6,12 @@ export const DRAFT_WORKSPACE_ID = -2;
 interface RootFolderState {
     selectedRootFolderId: number | null;
     isReorderingFolder: boolean;
+    /**
+     * Ancestor chain (root → target, inclusive) the middle column should expand,
+     * scroll to and briefly highlight. Set by the pinned-items popover; cleared by
+     * the deepest folder once it has revealed itself.
+     */
+    revealFolderPath: number[] | null;
     scripts: {
         executing: { [scriptId: number]: { loading: boolean } };
     };
@@ -14,6 +20,7 @@ interface RootFolderState {
 const initialState: RootFolderState = {
     selectedRootFolderId: null,
     isReorderingFolder: false,
+    revealFolderPath: null,
     scripts: {
         executing: {},
     },
@@ -38,6 +45,12 @@ export const rootFolderSlice = createSlice({
         setIsReorderingFolder: (state, action: PayloadAction<boolean>) => {
             state.isReorderingFolder = action.payload;
         },
+        setRevealFolderPath: (state, action: PayloadAction<number[] | null>) => {
+            state.revealFolderPath = action.payload;
+        },
+        clearRevealFolderPath: (state) => {
+            state.revealFolderPath = null;
+        },
     },
 });
 
@@ -45,6 +58,8 @@ export const {
     setSelectedRootFolderId: setSelectedFolderId,
     clearSelectedFolderId,
     setIsReorderingFolder,
+    setRevealFolderPath,
+    clearRevealFolderPath,
 } = rootFolderSlice.actions;
 
 export default rootFolderSlice;

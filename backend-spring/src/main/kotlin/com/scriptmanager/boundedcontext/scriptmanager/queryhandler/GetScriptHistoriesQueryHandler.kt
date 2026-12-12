@@ -3,10 +3,15 @@ package com.scriptmanager.boundedcontext.scriptmanager.queryhandler
 import com.machingclee.domain.util.common.query.interfaces.QueryHandler
 import com.scriptmanager.boundedcontext.scriptmanager.query.GetScriptHistoriesQuery
 import com.scriptmanager.common.dto.HistoricalShellScriptResponse
+import com.scriptmanager.common.dto.PinnedWorkspaceBrief
+import com.scriptmanager.common.dto.ScriptPinInfo
 import com.scriptmanager.common.dto.toResponse
 import com.scriptmanager.common.entity.ScriptsFolder
 import com.scriptmanager.common.entity.toDTO
 import com.scriptmanager.repository.HistoricalShellScriptRepository
+import com.scriptmanager.repository.PinnedShellScriptRepository
+import com.scriptmanager.repository.PinnedWorkspaceItemRepository
+import com.scriptmanager.repository.PinnedWorkspaceRepository
 import com.scriptmanager.repository.ShellScriptRepository
 import org.springframework.stereotype.Component
 
@@ -14,6 +19,9 @@ import org.springframework.stereotype.Component
 class GetScriptHistoriesQueryHandler(
     private val historicalShellScriptRepository: HistoricalShellScriptRepository,
     private val shellScriptRepository: ShellScriptRepository,
+    private val pinnedShellScriptRepository: PinnedShellScriptRepository,
+    private val pinnedWorkspaceItemRepository: PinnedWorkspaceItemRepository,
+    private val pinnedWorkspaceRepository: PinnedWorkspaceRepository,
 ) : QueryHandler<GetScriptHistoriesQuery, List<HistoricalShellScriptResponse>> {
 
     override fun handle(query: GetScriptHistoriesQuery): List<HistoricalShellScriptResponse> {
@@ -24,6 +32,8 @@ class GetScriptHistoriesQueryHandler(
             // Same persistence context: this initializes assignedTags on the scripts above.
             shellScriptRepository.fetchAssignedTags(scriptIds)
         }
+        val pinsByScriptId = loadPins(scriptIds.distinct())
+
         return histories.map {
                 val folderPath = mutableListOf<String>()
 
@@ -52,8 +62,50 @@ class GetScriptHistoriesQueryHandler(
                     parentFolderPath = parentFolderPath,
                     rootFolderId = rootFolderId,
                     history = it.toDTO(),
-                    shellScript = it.shellScript!!.toResponse()
+                    shellScript = it.shellScript!!.toResponse(),
+                    pins = it.shellScript?.id?.let { scriptId -> pinsByScriptId[scriptId] } ?: emptyList()
                 )
+            }
+    }
+
+    /**
+     * One batch per table for the whole page: pin rows → memberships → workspace
+     * names, grouped by `shell_script.id`. A script can be pinned several times
+     * (each pin is a placement), so the value is a list in pin order.
+     */
+    private fun loadPins(scriptIds: List<Int>): Map<Int, List<ScriptPinInfo>> {
+        if (scriptIds.isEmpty()) return emptyMap()
+
+        val pins = pinnedShellScriptRepository.findAllByShellScriptIdIn(scriptIds)
+        if (pins.isEmpty()) return emptyMap()
+
+        val memberships = pinnedWorkspaceItemRepository
+            .findAllByPinnedItemIdIn(pins.mapNotNull { it.id })
+            .associateBy { it.pinnedItemId }
+
+        val workspaceIds = memberships.values.map { it.pinnedWorkspaceId }.toSet()
+        val workspaces = if (workspaceIds.isEmpty()) {
+            emptyMap()
+        } else {
+            pinnedWorkspaceRepository.findAllById(workspaceIds).associateBy { it.id }
+        }
+
+        return pins
+            .sortedBy { it.ordering }
+            .groupBy { it.shellScriptId }
+            .mapValues { (_, scriptPins) ->
+                scriptPins.map { pin ->
+                    val pinId = pin.id!!
+                    val member = memberships[pinId]
+                    ScriptPinInfo(
+                        pinnedItemId = pinId,
+                        workspace = member?.let { ref ->
+                            workspaces[ref.pinnedWorkspaceId]?.let { workspace ->
+                                PinnedWorkspaceBrief(id = workspace.id!!, name = workspace.name)
+                            }
+                        }
+                    )
+                }
             }
     }
 }

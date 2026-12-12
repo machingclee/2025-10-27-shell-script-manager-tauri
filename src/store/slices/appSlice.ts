@@ -71,7 +71,7 @@ interface TabState {
 }
 
 export type RightPanelMode = "SEARCH" | "HISTORY" | "LOG" | "TAG";
-export type TitlePopover = "search-by-tags" | "tags";
+export type TitlePopover = "search-by-tags" | "tags" | "pinned";
 
 export type CopiedTag = { tagId: number; name: string };
 

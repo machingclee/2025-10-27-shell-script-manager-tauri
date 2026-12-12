@@ -31,7 +31,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.machingclee:domain-util:0.2.11")
+    implementation("com.machingclee:domain-util:0.4.0")
 
     implementation("io.micrometer:micrometer-core")
     implementation("io.micrometer:micrometer-tracing-bridge-otel")

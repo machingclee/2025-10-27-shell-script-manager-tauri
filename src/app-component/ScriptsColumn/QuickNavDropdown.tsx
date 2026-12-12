@@ -57,10 +57,17 @@ import {
     Plus,
     Tag,
 } from "lucide-react";
-import { useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { executeScriptWithSpinner } from "@/lib/runScriptWithSpinner";
 import ExecuteConfirmDialog from "./ExecuteConfirmDialog";
 import AssignTagDialog from "./AssignTagDialog";
 import ScriptTagClipboardItems from "./ScriptTagClipboardItems";
+import PinContextMenuItem from "../Pinned/PinContextMenuItem";
+import {
+    deleteScriptResolvingPins,
+    useScriptPinWarning,
+} from "../Pinned/deletePinnedScript";
+import DeleteConfirmMessage, { QuotedScriptMessage } from "../Pinned/DeleteConfirmMessage";
 
 // ─── Script right-click context actions ───────────────────────────────────────
 function ScriptContextActions({
@@ -125,6 +132,7 @@ function ScriptContextActions({
                 Tag Assignment
             </ContextMenuItem>
             <ScriptTagClipboardItems scriptId={script.id} assignedTags={script.assignedTags} />
+            <PinContextMenuItem kind="script" targetId={script.id} />
             <ContextMenuSeparator className="dark:bg-neutral-700" />
             <ContextMenuItem
                 className="cursor-pointer dark:text-neutral-200 dark:focus:bg-neutral-700"
@@ -328,6 +336,7 @@ function FolderNode({
 
 // ─── Main QuickNavDropdown ─────────────────────────────────────────────────────
 export default function QuickNavDropdown() {
+    const dispatch = useAppDispatch();
     const port = useAppSelector((s) => s.config.backendPort);
     const { data: workspaces } = workspaceApi.endpoints.getAllWorkspaces.useQuery(undefined, {
         skip: port === 0,
@@ -340,8 +349,17 @@ export default function QuickNavDropdown() {
         script: ShellScriptResponse;
         folderId: number;
     } | null>(null);
+    const { pinCount, pins } = useScriptPinWarning(pendingDelete?.script.id);
+    const [pinConfirm, setPinConfirm] = useState<string | null>(null);
 
     const [pendingExecute, setPendingExecute] = useState<ShellScriptResponse | null>(null);
+    /** Keeps the confirmation dialog busy for the whole run, not just one render. */
+    const [executingNow, setExecutingNow] = useState(false);
+    const executingScript = useAppSelector((s) =>
+        pendingExecute
+            ? (s.folder.scripts.executing[pendingExecute.id] ?? { loading: false }).loading
+            : false
+    );
     const [pendingAssign, setPendingAssign] = useState<ShellScriptResponse | null>(null);
 
     const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -401,8 +419,18 @@ export default function QuickNavDropdown() {
 
     const confirmDelete = async () => {
         if (!pendingDelete) return;
-        await deleteScript({ id: pendingDelete.script.id, folderId: pendingDelete.folderId });
-        setPendingDelete(null);
+        const { script, folderId } = pendingDelete;
+        const result = await deleteScriptResolvingPins(
+            (confirmPinnedDeletion) =>
+                deleteScript({ id: script.id, folderId, confirmPinnedDeletion }).unwrap(),
+            { pinCount, confirmed: pinConfirm != null }
+        );
+        if (result?.ok) {
+            setPinConfirm(null);
+            setPendingDelete(null);
+            return;
+        }
+        if (result && !result.ok) setPinConfirm(result.message);
     };
 
     return (
@@ -478,22 +506,45 @@ export default function QuickNavDropdown() {
             <AlertDialog
                 open={pendingDelete !== null}
                 onOpenChange={(open) => {
-                    if (!open) setPendingDelete(null);
+                    if (!open) {
+                        setPendingDelete(null);
+                        setPinConfirm(null);
+                    }
                 }}
             >
                 <AlertDialogContent className="bg-white text-black dark:bg-neutral-800 dark:text-white dark:border-neutral-700">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Script?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Are you sure you want to delete &quot;{pendingDelete?.script.name}
-                            &quot;? This action cannot be undone.
+                        <AlertDialogTitle>
+                            {pinConfirm ? "Delete pinned script?" : "Delete Script?"}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription asChild>
+                            <div>
+                                {pinConfirm ? (
+                                    <QuotedScriptMessage
+                                        message={pinConfirm}
+                                        scriptName={pendingDelete?.script.name ?? ""}
+                                    />
+                                ) : (
+                                    <DeleteConfirmMessage
+                                        name={pendingDelete?.script.name ?? ""}
+                                        pins={pins}
+                                    />
+                                )}
+                            </div>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel onClick={() => setPendingDelete(null)}>
                             Cancel
                         </AlertDialogCancel>
-                        <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+                        <AlertDialogAction
+                            onClick={(event) => {
+                                event.preventDefault();
+                                void confirmDelete();
+                            }}
+                        >
+                            Delete
+                        </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
@@ -573,15 +624,29 @@ export default function QuickNavDropdown() {
                 }}
                 scriptName={pendingExecute?.name ?? ""}
                 scriptCommand={pendingExecute?.command ?? ""}
-                onConfirm={() => {
+                onConfirm={async () => {
                     if (!pendingExecute) return;
-                    emit("quick-nav-execute-script", {
-                        scriptId: pendingExecute.id,
-                        command: pendingExecute.command,
-                        showShell: pendingExecute.showShell,
-                    });
-                    setPendingExecute(null);
+                    const { id, command, showShell } = pendingExecute;
+                    setExecutingNow(true);
+                    try {
+                        await executeScriptWithSpinner({
+                            dispatch,
+                            scriptId: id,
+                            command,
+                            showShell,
+                            notifyExecuted: ({ scriptId }) =>
+                                dispatch(
+                                    scriptApi.endpoints.notifyScriptExecuted.initiate({ scriptId })
+                                ),
+                        });
+                    } catch (err) {
+                        console.error("Failed to execute script via QuickNav:", err);
+                    } finally {
+                        setExecutingNow(false);
+                        setPendingExecute(null);
+                    }
                 }}
+                executing={executingNow || executingScript}
             />
         </>
     );

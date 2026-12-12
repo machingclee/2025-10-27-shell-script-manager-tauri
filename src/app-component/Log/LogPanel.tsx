@@ -1,11 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
 import dayjs from "dayjs";
-import { ChevronRight, Hash, Mail, RefreshCw, Tag, X, Workflow } from "lucide-react";
+import { ChevronRight, Hash, Loader2, Mail, RefreshCw, Tag, Trash2, X, Workflow } from "lucide-react";
 import { eventApi } from "@/store/api/eventApi";
 import { useAppSelector } from "@/store/hooks";
 import { toast } from "@/hooks/use-toast";
 import { openExternalLink } from "@/lib/openExternalLink";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 
 const LIMIT = 20;
 
@@ -43,6 +50,10 @@ export default function LogPanel() {
         { skip: backendPort === 0 }
     );
 
+    const [confirmCleanOpen, setConfirmCleanOpen] = useState(false);
+    const [cleanOldEvents, { isLoading: isCleaning }] =
+        eventApi.endpoints.cleanOldEvents.useMutation();
+
     const sortedEvents = [...(data?.events ?? [])].sort((a, b) => {
         if (!sortOrder) return 0;
         return sortOrder === "asc" ? a.eventOrder - b.eventOrder : b.eventOrder - a.eventOrder;
@@ -59,6 +70,20 @@ export default function LogPanel() {
             setPage(1);
         }
     }, [data, page, totalPages]);
+
+    async function cleanLogs() {
+        setConfirmCleanOpen(false);
+        try {
+            const deleted = await cleanOldEvents({ days: 30 }).unwrap();
+            toast({
+                variant: "success",
+                title: `Cleaned ${deleted} old log${deleted === 1 ? "" : "s"}`,
+                duration: 2000,
+            });
+        } catch {
+            toast({ variant: "destructive", title: "Failed to clean logs" });
+        }
+    }
 
     function toggleSort() {
         setSortOrder((prev) => {
@@ -115,17 +140,34 @@ export default function LogPanel() {
                         Commands and events recorded by the application
                     </p>
                 </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                <button
+                    type="button"
+                    onClick={() => setConfirmCleanOpen(true)}
+                    disabled={isCleaning || !backendPort}
+                    title="Delete logs older than 30 days"
+                    aria-label="Clean logs"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border border-gray-300 dark:border-neutral-600 text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-neutral-700 disabled:opacity-40 cursor-pointer disabled:cursor-default bg-transparent whitespace-nowrap flex-shrink-0"
+                >
+                    {isCleaning ? (
+                        <Loader2 className="w-3.5 h-3.5 flex-shrink-0 animate-spin" />
+                    ) : (
+                        <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
+                    )}
+                    Clean Logs
+                </button>
                 <button
                     type="button"
                     onClick={() => refetch()}
                     disabled={isFetching || !backendPort}
                     title="Refresh events"
                     aria-label="Refresh events"
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border border-gray-300 dark:border-neutral-600 text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-neutral-700 disabled:opacity-40 cursor-pointer disabled:cursor-default bg-transparent"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border border-gray-300 dark:border-neutral-600 text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-neutral-700 disabled:opacity-40 cursor-pointer disabled:cursor-default bg-transparent whitespace-nowrap"
                 >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 flex-shrink-0 ${isFetching ? "animate-spin" : ""}`} />
                     Refresh
                 </button>
+                </div>
             </div>
 
             <div className="flex-shrink-0 px-3 py-3 border-b border-gray-200 dark:border-neutral-700 flex flex-col gap-2">
@@ -342,6 +384,32 @@ export default function LogPanel() {
                 </button>
             </div>
 
+            <Dialog open={confirmCleanOpen} onOpenChange={setConfirmCleanOpen}>
+                <DialogContent className="max-w-sm dark:bg-neutral-800 dark:border-neutral-700">
+                    <DialogHeader>
+                        <DialogTitle className="dark:text-white">Clean logs</DialogTitle>
+                        <DialogDescription>
+                            Delete all logs older than 30 days? This cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <button
+                            type="button"
+                            onClick={() => setConfirmCleanOpen(false)}
+                            className="px-3 py-1.5 text-xs rounded-md border border-gray-300 dark:border-neutral-600 text-gray-700 dark:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-700 cursor-pointer bg-transparent"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            onClick={cleanLogs}
+                            className="px-3 py-1.5 text-xs rounded-md bg-red-600 text-white hover:bg-red-700 cursor-pointer"
+                        >
+                            Clean
+                        </button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
             <TextDialog
                 title="Payload"
                 value={selectedPayload}

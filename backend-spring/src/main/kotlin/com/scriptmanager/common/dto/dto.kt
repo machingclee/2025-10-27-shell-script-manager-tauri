@@ -229,12 +229,28 @@ data class WorkspaceResponse(
     val statuses: List<WorkspaceStatusName>
 )
 
+/** Just enough of a pinned workspace to label a menu entry. */
+data class PinnedWorkspaceBrief(
+    val id: Int,
+    val name: String
+)
+
+/** Where a script is pinned: the pin handle plus the group it was filed into. */
+data class ScriptPinInfo(
+    /** `pinned_item.id`, i.e. what `DELETE /pinned-items/{id}` expects. */
+    val pinnedItemId: Int,
+    /** Null when the pin is unfiled (a pin belongs to at most one group). */
+    val workspace: PinnedWorkspaceBrief? = null
+)
+
 data class HistoricalShellScriptResponse(
     val parentFolderPath: String,
     /** Workspace-level root folder id (direct child of workspace), used for navigation */
     val rootFolderId: Int? = null,
     val history: HistoricalShellScriptDTO,
-    val shellScript: ShellScriptResponse
+    val shellScript: ShellScriptResponse,
+    /** One entry per pin of this script (a script can be pinned several times). */
+    val pins: List<ScriptPinInfo> = emptyList()
 )
 
 data class UpdateWorkspaceStatusRequest(
@@ -294,4 +310,93 @@ data class EventLogDTO(
 data class EventsWithTotal(
     val events: List<EventLogDTO>,
     val total: Long
+)
+
+// ---------------------------------------------------------------------------
+// Pinned items
+// ---------------------------------------------------------------------------
+
+/** A pinned folder, flattened enough for the title-bar popover row. */
+data class PinnedFolderInfo(
+    val id: Int,
+    val name: String,
+    /** Top-most ancestor (self when the folder is a root folder). */
+    val rootFolderId: Int,
+    /** Ancestor ids root → self (inclusive), used to reveal the folder tree. */
+    val folderPath: List<Int>,
+    /** "Root / Sub / Self" subtitle for the popover row. */
+    val pathLabel: String,
+)
+
+/** A pinned shell script (markdown documents are `shell_script` rows too). */
+data class PinnedScriptInfo(
+    val id: Int,
+    val name: String,
+    val command: String,
+    val showShell: Boolean,
+    val isMarkdown: Boolean,
+    val parentFolderId: Int?,
+    val rootFolderId: Int?,
+    /** "Root / Sub" subtitle for the popover row. */
+    val parentFolderPath: String,
+)
+
+/** One membership: which pinned workspace a pin sits in, and its position there. */
+data class PinnedItemWorkspaceRef(
+    val pinnedWorkspaceId: Int,
+    val ordering: Int,
+)
+
+data class PinnedItemResponse(
+    val id: Int,
+    val itemType: PinnedItemType,
+    /** Order among pins that belong to no pinned workspace. */
+    val ordering: Int,
+    /** The single group this pin is filed into; null means unfiled. */
+    val workspace: PinnedItemWorkspaceRef? = null,
+    val folder: PinnedFolderInfo? = null,
+    val script: PinnedScriptInfo? = null,
+)
+
+data class PinFolderRequest(
+    val folderId: Int = 0
+)
+
+data class PinScriptRequest(
+    val scriptId: Int = 0
+)
+
+data class ReorderPinnedItemsRequest(
+    val fromIndex: Int = 0,
+    val toIndex: Int = 0,
+    /** null reorders the pins that belong to no pinned workspace. */
+    val pinnedWorkspaceId: Int? = null
+)
+
+/** Files a pin into one group (or unfiles it when null). */
+data class SetPinnedItemWorkspaceRequest(
+    val pinnedWorkspaceId: Int? = null
+)
+
+/**
+ * One drag placement. null means the unfiled list; [insertIndex] is the insertion
+ * point in the target list as displayed.
+ */
+data class MovePinnedItemRequest(
+    val fromWorkspaceId: Int? = null,
+    val toWorkspaceId: Int? = null,
+    val insertIndex: Int = 0
+)
+
+data class CreatePinnedWorkspaceRequest(
+    val name: String = ""
+)
+
+data class UpdatePinnedWorkspaceRequest(
+    val name: String = ""
+)
+
+data class ReorderPinnedWorkspacesRequest(
+    val fromIndex: Int = 0,
+    val toIndex: Int = 0
 )

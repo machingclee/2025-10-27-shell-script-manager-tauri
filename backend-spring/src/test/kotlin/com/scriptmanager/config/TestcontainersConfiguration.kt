@@ -14,6 +14,20 @@ import org.testcontainers.utility.DockerImageName
 class TestcontainersConfiguration {
 
     /**
+     * Jackson **2** mapper for reading the `event.payload` column.
+     *
+     * `domain-util`'s `DomainEventLogger` serialises with its own Jackson 2
+     * `ObjectMapper`, but Spring Boot 4 only auto-configures a Jackson **3**
+     * (`tools.jackson`) one, so the integration tests that parse audit payloads
+     * had no `com.fasterxml.jackson.databind.ObjectMapper` bean to inject. The
+     * Kotlin module is required to deserialise the events' data classes.
+     */
+    @Bean
+    fun jackson2ObjectMapper(): com.fasterxml.jackson.databind.ObjectMapper =
+        com.fasterxml.jackson.databind.ObjectMapper()
+            .registerModule(com.fasterxml.jackson.module.kotlin.KotlinModule.Builder().build())
+
+    /**
      * PostgreSQL container that will be shared across all tests.
      * Using singleton pattern to avoid spinning up multiple containers.
      *

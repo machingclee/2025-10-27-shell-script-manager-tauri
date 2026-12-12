@@ -14,6 +14,12 @@ export interface HttpQueryArgs {
     method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
     body?: any;
     params?: Record<string, string>;
+    /**
+     * Statuses whose error body carries an `errorMessage` but which the user
+     * must not see as a destructive toast. `historyApi` passes `[409]`: pressing
+     * Cmd+Z on an empty undo stack is a quiet no-op, not a failure.
+     */
+    silentStatuses?: number[];
 }
 
 export interface HttpQueryError {
@@ -22,7 +28,7 @@ export interface HttpQueryError {
 }
 
 export const httpBaseQuery = (): BaseQueryFn<HttpQueryArgs, unknown, HttpQueryError> => {
-    return async ({ url, method = "GET", body, params }, api) => {
+    return async ({ url, method = "GET", body, params, silentStatuses }, api) => {
         try {
             // Get dynamic backend URL from Redux state
             const backendUrl = getBackendUrl(api.getState);
@@ -46,6 +52,7 @@ export const httpBaseQuery = (): BaseQueryFn<HttpQueryArgs, unknown, HttpQueryEr
             if (!response.ok) {
                 const errorText = await response.text();
                 let errorData = errorText || response.statusText;
+                const silent = silentStatuses?.includes(response.status) ?? false;
 
                 // Try to parse error response as JSON to get errorMessage
                 try {
@@ -53,7 +60,7 @@ export const httpBaseQuery = (): BaseQueryFn<HttpQueryArgs, unknown, HttpQueryEr
                     errorData = errorJson;
 
                     // Only show toast if errorMessage field exists
-                    if (errorJson.errorMessage) {
+                    if (errorJson.errorMessage && !silent) {
                         toast({
                             variant: "destructive",
                             title: "Error",

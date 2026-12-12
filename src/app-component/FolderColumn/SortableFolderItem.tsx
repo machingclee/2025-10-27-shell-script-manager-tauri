@@ -22,6 +22,7 @@ import { CreateSubfolderDialog } from "./Dialog/CreateSubfolderDialog";
 import { DeleteFolderDialog } from "./Dialog/DeleteFolderDialog";
 import { RenameFolderDialog } from "./Dialog/RenameFolderDialog";
 import NameTagDisplay from "@/lib/NameTagDisplay";
+import PinContextMenuItem from "../Pinned/PinContextMenuItem";
 
 export default React.memo(
     function SortableFolderItem({
@@ -228,6 +229,7 @@ export default React.memo(
                                 <FolderPlus className="w-4 h-4 mr-2" />
                                 Create Subfolder
                             </ContextMenuItem>
+                            <PinContextMenuItem kind="folder" targetId={folder.id} />
                             {!disableRename && (
                                 <ContextMenuItem
                                     className="dark:hover:bg-neutral-700 dark:focus:bg-neutral-700"

@@ -82,6 +82,8 @@ export default function TagButton() {
                 createPortal(
                     <div
                         ref={panelRef}
+                        // Portal events bubble to the title bar, whose double-click toggles maximize.
+                        onDoubleClick={(event) => event.stopPropagation()}
                         className={`fixed z-[10000] flex w-[36rem] max-h-[85vh] flex-col overflow-hidden rounded-lg border border-gray-200 bg-white text-black shadow-lg dark:border-neutral-700 dark:bg-neutral-800 dark:text-white ${fadePopoverClass(visible)}`}
                         style={{ top: panelBox.top, right: panelBox.right }}
                         onMouseDown={(event) => event.stopPropagation()}

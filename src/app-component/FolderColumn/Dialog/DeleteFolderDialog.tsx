@@ -30,7 +30,7 @@ export const DeleteFolderDialog = (props: {
                     <AlertDialogTitle>Delete Folder?</AlertDialogTitle>
                     <AlertDialogDescription>
                         Are you sure you want to delete "{folder.name}"? This will also delete all
-                        scripts in this folder. This action cannot be undone.
+                        scripts in this folder.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

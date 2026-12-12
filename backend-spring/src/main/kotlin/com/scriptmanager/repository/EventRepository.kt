@@ -4,7 +4,9 @@ import com.machingclee.domain.util.common.interfaces.AuditEventRepository
 import com.scriptmanager.common.entity.Event
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 
@@ -33,6 +35,11 @@ interface EventRepository : AuditEventRepository<Event> {
 
     // Property names are the entity's backing fields (requestIdValue, …), not the
     // AuditEvent getters — Spring Data resolves JPQL against the persistent fields.
+    @Modifying
+    @Transactional
+    @Query("delete from Event e where e.createdAtValue < :cutoffMillis")
+    fun deleteOlderThan(@Param("cutoffMillis") cutoffMillis: Double): Int
+
     @Query(
         """
         select e from Event e

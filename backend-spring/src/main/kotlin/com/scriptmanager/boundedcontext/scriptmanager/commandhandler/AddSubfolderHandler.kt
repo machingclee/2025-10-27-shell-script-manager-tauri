@@ -2,8 +2,13 @@ package com.scriptmanager.boundedcontext.scriptmanager.commandhandler
 
 import com.machingclee.domain.util.common.interfaces.CommandHandler
 import com.machingclee.domain.util.common.interfaces.EventQueue
+import com.scriptmanager.boundedcontext.history.service.HistoryStep
+import com.scriptmanager.boundedcontext.history.service.SessionHistory
 import com.scriptmanager.boundedcontext.scriptmanager.command.folder.AddSubfolderCommand
+import com.scriptmanager.boundedcontext.scriptmanager.command.folder.DeleteFolderCommand
+import com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.RestoreFolderTreeCommand
 import com.scriptmanager.boundedcontext.scriptmanager.event.SubfolderAddedEvent
+import com.scriptmanager.boundedcontext.scriptmanager.snapshot.SnapshotFactory
 import com.scriptmanager.common.entity.ScriptsFolder
 import com.scriptmanager.common.entity.toDTO
 import com.scriptmanager.common.exception.ScriptManagerException
@@ -15,7 +20,9 @@ import org.springframework.stereotype.Component
 @Component
 class AddSubfolderHandler(
     private val folderRepository: ScriptsFolderRepository,
-    private val entityManager: EntityManager
+    private val entityManager: EntityManager,
+    private val history: SessionHistory,
+    private val snapshots: SnapshotFactory
 ) : CommandHandler<AddSubfolderCommand, ScriptsFolder> {
 
     override fun handle(eventQueue: EventQueue, command: AddSubfolderCommand): ScriptsFolder {
@@ -37,6 +44,17 @@ class AddSubfolderHandler(
             SubfolderAddedEvent(
                 parentFolderId = command.parentFolderId,
                 subfolder = newSubfolder.toDTO()
+            )
+        )
+
+        val savedId = newSubfolder.id!!
+        val snapshot = snapshots.folderTree(newSubfolder)
+        history.recordHistory(
+            eventQueue,
+            HistoryStep(
+                label = "Add subfolder",
+                undo = DeleteFolderCommand(folderId = savedId),
+                redo = RestoreFolderTreeCommand(snapshot)
             )
         )
 

@@ -10,6 +10,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import "../index.css";
 import { StyledEngineProvider } from "@mui/material/styles";
 import { isExternalHref, openExternalLink } from "../lib/openExternalLink";
+import { useHistoryShortcuts } from "../hooks/useHistoryShortcuts";
 import { TauriClickToComponent } from "../components/TauriClickToComponent";
 
 // Intercept all link clicks and open them in the default browser
@@ -37,6 +38,9 @@ function MarkdownWindowContent() {
     const dispatch = useAppDispatch();
     const [scriptId, setScriptId] = useState<number | undefined>(undefined);
     const backendPort = useAppSelector((s) => s.config.backendPort);
+    // Cmd+Z outside the Monaco editor must undo the library change, and this
+    // window has to hear about undos applied in the main window too.
+    useHistoryShortcuts();
     // Fetch backend port on mount (only in production, dev uses default 7070)
     useEffect(() => {
         if (!import.meta.env.DEV) {

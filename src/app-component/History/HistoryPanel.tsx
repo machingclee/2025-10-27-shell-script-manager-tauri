@@ -30,6 +30,7 @@ export default function HistoryPanel() {
                                 script={item.shellScript}
                                 rootFolderId={item.rootFolderId}
                                 parentFolderPath={item.parentFolderPath}
+                                pins={item.pins ?? []}
                                 preview={
                                     <div className="flex text-xs text-neutral-500 dark:text-neutral-400 italic items-center gap-2">
                                         <div>Executed at</div>

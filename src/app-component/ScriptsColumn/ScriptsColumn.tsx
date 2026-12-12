@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core";
 import type { CollisionDetection } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { scriptApi } from "@/store/api/scriptApi";
 import { folderApi } from "@/store/api/folderApi";
 import { ShellScriptDTO, ScriptsFolderResponse, ShellScriptResponse } from "@/types/dto";
@@ -72,15 +72,25 @@ export default function ScriptsColumn() {
             data: result.data?.find((f) => f.id === selectedRootFolderId),
         }),
     });
-    const { data: folderResponse, isLoading } = folderApi.endpoints.getFolderById.useQuery(
-        selectedRootFolderId ?? 0,
-        {
-            skip:
-                !backendPort ||
-                !selectedRootFolderId ||
-                selectedRootFolderId === DRAFT_WORKSPACE_ID,
-        }
-    );
+    const { data: folderResponse, isLoading, isError: folderLoadFailed } =
+        folderApi.endpoints.getFolderById.useQuery(
+            selectedRootFolderId ?? 0,
+            {
+                skip:
+                    !backendPort ||
+                    !selectedRootFolderId ||
+                    selectedRootFolderId === DRAFT_WORKSPACE_ID,
+            }
+        );
+
+    // Undo (e.g. undoing "Create folder") can delete the folder this column is
+    // showing. The query then 404s; drop the selection instead of leaving a dead
+    // panel behind. `silentStatuses: [404]` already keeps the toast away.
+    useEffect(() => {
+        if (!folderLoadFailed) return;
+        if (!selectedRootFolderId || selectedRootFolderId === DRAFT_WORKSPACE_ID) return;
+        dispatch(rootFolderSlice.actions.clearSelectedFolderId());
+    }, [folderLoadFailed, selectedRootFolderId, dispatch]);
     const { data: draftScripts, isLoading: isDraftsLoading } =
         scriptApi.endpoints.getDraftScripts.useQuery(undefined, {
             skip: !backendPort || selectedRootFolderId !== DRAFT_WORKSPACE_ID,

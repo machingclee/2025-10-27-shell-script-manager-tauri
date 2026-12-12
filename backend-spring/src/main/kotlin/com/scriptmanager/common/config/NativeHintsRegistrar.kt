@@ -1,11 +1,42 @@
 package com.scriptmanager.common.config
 
+import com.scriptmanager.boundedcontext.history.command.ApplyHistoryCommand
+import com.scriptmanager.boundedcontext.history.command.PushHistoryStepCommand
+import com.scriptmanager.boundedcontext.history.event.HistoryAppliedEvent
+import com.scriptmanager.boundedcontext.history.event.HistoryUndoRedoReadyEvent
+import com.scriptmanager.boundedcontext.history.service.HistoryDirection
+import com.scriptmanager.boundedcontext.history.service.HistoryStatus
 import com.scriptmanager.boundedcontext.scriptmanager.command.appstate.UpdateAppStateCommand
+import com.scriptmanager.boundedcontext.scriptmanager.command.eventlog.CleanOldLogsCommand
 import com.scriptmanager.boundedcontext.scriptmanager.command.folder.*
+import com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.*
+import com.scriptmanager.boundedcontext.scriptmanager.command.pinned.*
 import com.scriptmanager.boundedcontext.scriptmanager.command.script.*
 import com.scriptmanager.boundedcontext.scriptmanager.command.tag.*
 import com.scriptmanager.boundedcontext.scriptmanager.command.workspace.*
 import com.scriptmanager.boundedcontext.scriptmanager.event.*
+import com.scriptmanager.boundedcontext.scriptmanager.snapshot.AssignedTagSnapshot
+import com.scriptmanager.boundedcontext.scriptmanager.snapshot.FolderSnapshot
+import com.scriptmanager.boundedcontext.scriptmanager.snapshot.FolderTreeSnapshot
+import com.scriptmanager.boundedcontext.scriptmanager.snapshot.PinnedItemSnapshot
+import com.scriptmanager.boundedcontext.scriptmanager.snapshot.ScriptSnapshot
+import com.scriptmanager.boundedcontext.scriptmanager.snapshot.TagFolderSnapshot
+import com.scriptmanager.boundedcontext.scriptmanager.snapshot.TagSnapshot
+import com.scriptmanager.boundedcontext.scriptmanager.snapshot.WorkspaceSnapshot
+import com.scriptmanager.common.dto.CreatePinnedWorkspaceRequest
+import com.scriptmanager.common.dto.MovePinnedItemRequest
+import com.scriptmanager.common.dto.PinFolderRequest
+import com.scriptmanager.common.dto.PinScriptRequest
+import com.scriptmanager.common.dto.PinnedFolderInfo
+import com.scriptmanager.common.dto.PinnedItemResponse
+import com.scriptmanager.common.dto.PinnedItemWorkspaceRef
+import com.scriptmanager.common.dto.PinnedWorkspaceBrief
+import com.scriptmanager.common.dto.ScriptPinInfo
+import com.scriptmanager.common.dto.PinnedScriptInfo
+import com.scriptmanager.common.dto.ReorderPinnedItemsRequest
+import com.scriptmanager.common.dto.ReorderPinnedWorkspacesRequest
+import com.scriptmanager.common.dto.SetPinnedItemWorkspaceRequest
+import com.scriptmanager.common.dto.UpdatePinnedWorkspaceRequest
 import com.scriptmanager.common.dto.ScriptAssignedTagResponse
 import com.scriptmanager.common.entity.*
 import org.springframework.aot.hint.MemberCategory
@@ -53,12 +84,25 @@ class NativeHintsRegistrar : RuntimeHintsRegistrar {
             MarkdownCreatedEvent::class.java,
             MarkdownUpdatedEvent::class.java,
             TagCreatedEvent::class.java,
+            LogsCleanedEvent::class.java,
             TagUpdatedEvent::class.java,
             TagDeletedEvent::class.java,
             TagFolderCreatedEvent::class.java,
             TagFolderUpdatedEvent::class.java,
             TagFolderDeletedEvent::class.java,
-            TagFoldersReorderedEvent::class.java
+            TagFoldersReorderedEvent::class.java,
+            FolderPinnedEvent::class.java,
+            ShellScriptPinnedEvent::class.java,
+            PinnedItemUnpinnedEvent::class.java,
+            PinnedItemsReorderedEvent::class.java,
+            PinnedWorkspaceCreatedEvent::class.java,
+            PinnedWorkspaceUpdatedEvent::class.java,
+            PinnedWorkspaceDeletedEvent::class.java,
+            PinnedWorkspacesReorderedEvent::class.java,
+            PinnedItemWorkspaceChangedEvent::class.java,
+            PinnedItemMovedEvent::class.java,
+            HistoryUndoRedoReadyEvent::class.java,
+            HistoryAppliedEvent::class.java
         )
 
         // Register all Command classes. Jackson (domain-util audit) uses a
@@ -93,12 +137,37 @@ class NativeHintsRegistrar : RuntimeHintsRegistrar {
             UnassignTagFromScriptCommand::class.java,
             DuplicateScriptCommand::class.java,
             CreateTagCommand::class.java,
+            CleanOldLogsCommand::class.java,
             UpdateTagCommand::class.java,
             DeleteTagCommand::class.java,
             CreateTagFolderCommand::class.java,
             UpdateTagFolderCommand::class.java,
             DeleteTagFolderCommand::class.java,
-            ReorderTagFoldersCommand::class.java
+            ReorderTagFoldersCommand::class.java,
+            PinFolderCommand::class.java,
+            PinShellScriptCommand::class.java,
+            UnpinItemCommand::class.java,
+            ReorderPinnedItemsCommand::class.java,
+            CreatePinnedWorkspaceCommand::class.java,
+            UpdatePinnedWorkspaceCommand::class.java,
+            DeletePinnedWorkspaceCommand::class.java,
+            ReorderPinnedWorkspacesCommand::class.java,
+            SetPinnedItemWorkspaceCommand::class.java,
+            MovePinnedItemCommand::class.java,
+            // Undo / redo: the bus audits every command it sends, including these,
+            // so the replay commands need reflection metadata of their own. The
+            // snapshots they carry are read by `JsonIgnore`-free getters on the
+            // event only as strings, but the commands themselves still serialise.
+            ApplyHistoryCommand::class.java,
+            PushHistoryStepCommand::class.java,
+            RestoreScriptCommand::class.java,
+            RestoreFolderTreeCommand::class.java,
+            RestoreWorkspaceCommand::class.java,
+            RestoreTagCommand::class.java,
+            RestoreTagFolderCommand::class.java,
+            RestorePinnedItemCommand::class.java,
+            RestoreScriptLocationCommand::class.java,
+            RestoreFolderWorkspaceCommand::class.java
         )
 
         // Register Entity/DTO classes
@@ -114,7 +183,42 @@ class NativeHintsRegistrar : RuntimeHintsRegistrar {
             TagDTO::class.java,
             AssignedTagDTO::class.java,
             TagFolderDTO::class.java,
-            ScriptAssignedTagResponse::class.java
+            ScriptAssignedTagResponse::class.java,
+            PinnedItem::class.java,
+            PinnedFolder::class.java,
+            PinnedShellScript::class.java,
+            PinnedItemType::class.java,
+            PinnedItemDTO::class.java,
+            PinnedShellScriptDTO::class.java,
+            PinnedItemResponse::class.java,
+            PinnedFolderInfo::class.java,
+            PinnedScriptInfo::class.java,
+            PinFolderRequest::class.java,
+            PinScriptRequest::class.java,
+            ReorderPinnedItemsRequest::class.java,
+            // Undo / redo responses and the snapshot payloads the replay
+            // commands carry through the audit log.
+            HistoryStatus::class.java,
+            HistoryDirection::class.java,
+            AssignedTagSnapshot::class.java,
+            ScriptSnapshot::class.java,
+            FolderSnapshot::class.java,
+            FolderTreeSnapshot::class.java,
+            WorkspaceSnapshot::class.java,
+            TagSnapshot::class.java,
+            TagFolderSnapshot::class.java,
+            PinnedItemSnapshot::class.java,
+            PinnedWorkspace::class.java,
+            PinnedWorkspaceItem::class.java,
+            PinnedWorkspaceDTO::class.java,
+            PinnedItemWorkspaceRef::class.java,
+            SetPinnedItemWorkspaceRequest::class.java,
+            CreatePinnedWorkspaceRequest::class.java,
+            UpdatePinnedWorkspaceRequest::class.java,
+            ReorderPinnedWorkspacesRequest::class.java,
+            MovePinnedItemRequest::class.java,
+            ScriptPinInfo::class.java,
+            PinnedWorkspaceBrief::class.java
         )
     }
 

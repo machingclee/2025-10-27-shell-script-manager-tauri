@@ -68,6 +68,7 @@ export const workspaceApi = baseApi.injectEndpoints({
                 "Workspace",
                 "Folder",
                 "ScriptHistory",
+                "PinnedItem",
             ],
         }),
         resetFolderParentWorkspace: builder.mutation<WorkspaceWithFoldersDTO, { folderId: number }>(
@@ -76,7 +77,7 @@ export const workspaceApi = baseApi.injectEndpoints({
                     url: `/workspace/folders/${folderId}/reset`,
                     method: "PUT",
                 }),
-                invalidatesTags: ["Workspace", "Folder", "ScriptHistory"],
+                invalidatesTags: ["Workspace", "Folder", "ScriptHistory", "PinnedItem"],
             }
         ),
 

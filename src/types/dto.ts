@@ -163,10 +163,26 @@ export type HistoricalShellScriptDTO = {
     createdAtHk?: string;
 };
 
+/** Just enough of a pinned folder to label a menu entry. */
+export type PinnedWorkspaceBrief = {
+    id: number;
+    name: string;
+};
+
+/** Where a script is pinned: the pin handle plus the folder it was filed into. */
+export type ScriptPinInfo = {
+    /** `pinned_item.id`, i.e. what `DELETE /pinned-items/{id}` expects. */
+    pinnedItemId: number;
+    /** Null when the pin is unfiled. */
+    workspace: PinnedWorkspaceBrief | null;
+};
+
 export type HistoricalShellScriptResponse = {
     parentFolderPath: string;
     /** Workspace-level root folder id (direct child of workspace) */
     rootFolderId?: number | null;
     history: HistoricalShellScriptDTO;
     shellScript: ShellScriptDTO;
+    /** One entry per pin of this script; empty when it is not pinned. */
+    pins?: ScriptPinInfo[];
 };

@@ -2,6 +2,8 @@ package com.scriptmanager.boundedcontext.scriptmanager.commandhandler
 
 import com.machingclee.domain.util.common.interfaces.CommandHandler
 import com.machingclee.domain.util.common.interfaces.EventQueue
+import com.scriptmanager.boundedcontext.history.service.HistoryStep
+import com.scriptmanager.boundedcontext.history.service.SessionHistory
 import com.scriptmanager.boundedcontext.scriptmanager.command.tag.UpdateTagCommand
 import com.scriptmanager.boundedcontext.scriptmanager.event.TagUpdatedEvent
 import com.scriptmanager.common.entity.TagDTO
@@ -15,7 +17,8 @@ import org.springframework.stereotype.Component
 @Component
 class UpdateTagHandler(
     private val tagRepository: TagRepository,
-    private val tagFolderRepository: TagFolderRepository
+    private val tagFolderRepository: TagFolderRepository,
+    private val history: SessionHistory
 ) : CommandHandler<UpdateTagCommand, TagDTO> {
 
     override fun handle(eventQueue: EventQueue, command: UpdateTagCommand): TagDTO {
@@ -33,10 +36,26 @@ class UpdateTagHandler(
                 ?: throw ScriptManagerException("Tag folder not found")
         }
 
+        val oldName = tag.name
+        val oldTagFolderId = tag.tagFolderId
+        val changed = oldName != name || oldTagFolderId != command.tagFolderId
+
         tag.name = name
         tag.tagFolderId = command.tagFolderId
         val dto = tagRepository.save(tag).toDTO()
         eventQueue.add(TagUpdatedEvent(dto))
+
+        if (changed) {
+            history.recordHistory(
+                eventQueue,
+                HistoryStep(
+                    label = "Update tag",
+                    undo = UpdateTagCommand(id = command.id, name = oldName, tagFolderId = oldTagFolderId),
+                    redo = command
+                )
+            )
+        }
+
         return dto
     }
 }

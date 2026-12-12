@@ -65,4 +65,11 @@ class ShellScript(
         inverseJoinColumns = [JoinColumn(name = "assigned_tag_id", referencedColumnName = "id")]
     )
     var assignedTags: MutableSet<AssignedTag> = mutableSetOf()
+
+    /**
+     * Pins that point at this script. The pin side is `@ManyToOne`, so a script
+     * may be pinned several times; the pins own the FK and this is read-only.
+     */
+    @OneToMany(mappedBy = "shellScript", fetch = FetchType.LAZY)
+    var pinnedShellScripts: MutableSet<PinnedShellScript> = mutableSetOf()
 }

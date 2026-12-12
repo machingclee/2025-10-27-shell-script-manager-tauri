@@ -123,6 +123,13 @@ class ScriptsFolder(
         }
     }
 
+    /**
+     * Pins that point at this folder. The pin side is `@ManyToOne`, so a folder
+     * may be pinned several times; the pins own the FK and this is read-only.
+     */
+    @OneToMany(mappedBy = "scriptsFolder", fetch = FetchType.LAZY)
+    var pinnedFolders: MutableSet<PinnedFolder> = mutableSetOf()
+
     fun getAllSubfolders(): Set<ScriptsFolder> {
         val allSubfolders = mutableSetOf<ScriptsFolder>()
         fun collectSubfolders(folder: ScriptsFolder) {

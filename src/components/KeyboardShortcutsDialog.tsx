@@ -15,6 +15,9 @@ const SECTIONS: ShortcutSection[] = [
         title: "Global",
         rows: [
             { keys: ["⌘", "P"], description: "Focus search" },
+            { keys: ["⌘", "Z"], description: "Undo the last change" },
+            { keys: ["⌘", "⇧", "Z"], description: "Redo the last undone change" },
+            { keys: ["⌘", "Y"], description: "Redo the last undone change" },
             { keys: ["Esc"], description: "Clear search text and unfocus" },
             { keys: ["⌘", "⌥", "I"], description: "Open DevTools" },
         ],

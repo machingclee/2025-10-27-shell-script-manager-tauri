@@ -2,6 +2,9 @@ package com.scriptmanager.boundedcontext.scriptmanager.commandhandler
 
 import com.machingclee.domain.util.common.interfaces.CommandHandler
 import com.machingclee.domain.util.common.interfaces.EventQueue
+import com.scriptmanager.boundedcontext.history.service.HistoryStep
+import com.scriptmanager.boundedcontext.history.service.SessionHistory
+import com.scriptmanager.boundedcontext.scriptmanager.command.script.AssignTagToScriptCommand
 import com.scriptmanager.boundedcontext.scriptmanager.command.script.UnassignTagFromScriptCommand
 import com.scriptmanager.boundedcontext.scriptmanager.event.TagUnassignedFromScriptEvent
 import com.scriptmanager.common.exception.ScriptManagerException
@@ -13,7 +16,8 @@ import org.springframework.stereotype.Component
 @Component
 class UnassignTagFromScriptHandler(
     private val scriptRepository: ShellScriptRepository,
-    private val entityManager: EntityManager
+    private val entityManager: EntityManager,
+    private val history: SessionHistory
 ) : CommandHandler<UnassignTagFromScriptCommand, Unit> {
 
     override fun handle(eventQueue: EventQueue, command: UnassignTagFromScriptCommand) {
@@ -45,5 +49,14 @@ class UnassignTagFromScriptHandler(
                 )
             )
         }
+
+        history.recordHistory(
+            eventQueue,
+            HistoryStep(
+                label = "Unassign tag",
+                undo = AssignTagToScriptCommand(scriptId = command.scriptId, tagIds = tagIds),
+                redo = command
+            )
+        )
     }
 }

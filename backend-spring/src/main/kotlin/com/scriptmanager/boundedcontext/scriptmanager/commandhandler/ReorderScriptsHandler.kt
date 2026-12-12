@@ -2,6 +2,8 @@ package com.scriptmanager.boundedcontext.scriptmanager.commandhandler
 
 import com.machingclee.domain.util.common.interfaces.CommandHandler
 import com.machingclee.domain.util.common.interfaces.EventQueue
+import com.scriptmanager.boundedcontext.history.service.HistoryStep
+import com.scriptmanager.boundedcontext.history.service.SessionHistory
 import com.scriptmanager.boundedcontext.scriptmanager.command.folder.ReorderScriptsCommand
 import com.scriptmanager.boundedcontext.scriptmanager.event.ScriptsReorderedEvent
 import com.scriptmanager.common.exception.ScriptManagerException
@@ -10,7 +12,8 @@ import org.springframework.stereotype.Component
 
 @Component
 class ReorderScriptsHandler(
-    private val scriptRepository: ShellScriptRepository
+    private val scriptRepository: ShellScriptRepository,
+    private val history: SessionHistory
 ) : CommandHandler<ReorderScriptsCommand, Unit> {
 
     override fun handle(eventQueue: EventQueue, command: ReorderScriptsCommand) {
@@ -43,6 +46,21 @@ class ReorderScriptsHandler(
                 toIndex = command.toIndex
             )
         )
+
+        if (command.fromIndex != command.toIndex) {
+            history.recordHistory(
+                eventQueue,
+                HistoryStep(
+                    label = "Reorder scripts",
+                    undo = ReorderScriptsCommand(
+                        folderId = command.folderId,
+                        fromIndex = command.toIndex,
+                        toIndex = command.fromIndex
+                    ),
+                    redo = command
+                )
+            )
+        }
     }
 
 }

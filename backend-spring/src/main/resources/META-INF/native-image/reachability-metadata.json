@@ -3852,6 +3852,30 @@
       "queryAllDeclaredMethods": true
     },
     {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.command.eventlog.CleanOldLogsCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.event.LogsCleanedEvent",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
       "type": "com.scriptmanager.boundedcontext.scriptmanager.command.tag.CreateTagCommand",
       "allDeclaredConstructors": true,
       "allPublicConstructors": true,
@@ -4164,6 +4188,18 @@
       "queryAllDeclaredMethods": true
     },
     {
+      "type": "com.scriptmanager.common.entity.PinnedShellScriptDTO",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
       "type": "com.scriptmanager.boundedcontext.scriptmanager.event.ScriptDeletedEvent",
       "allDeclaredConstructors": true,
       "allPublicConstructors": true,
@@ -4438,6 +4474,312 @@
       "allRecordComponents": true,
       "queryAllPublicMethods": true,
       "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.history.command.ApplyHistoryCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.history.command.PushHistoryStepCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.history.commandhandler.PushHistoryStepCommandHandler",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.history.event.HistoryAppliedEvent",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.history.event.HistoryUndoRedoReadyEvent",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.history.service.HistoryDirection",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.history.service.HistoryStatus",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.RestoreFolderTreeCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.RestoreFolderWorkspaceCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.RestorePinnedItemCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.RestoreScriptCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.RestoreScriptLocationCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.RestoreTagCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.RestoreTagFolderCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.RestoreWorkspaceCommand",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.snapshot.AssignedTagSnapshot",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.snapshot.FolderSnapshot",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.snapshot.FolderTreeSnapshot",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.snapshot.PinnedItemSnapshot",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.snapshot.ScriptSnapshot",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.snapshot.TagFolderSnapshot",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.snapshot.TagSnapshot",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "com.scriptmanager.boundedcontext.scriptmanager.snapshot.WorkspaceSnapshot",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
+      "type": "org.hibernate.persister.entity.JoinedSubclassEntityPersister",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "org.hibernate.persister.entity.SingleTableEntityPersister",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "org.hibernate.persister.entity.UnionSubclassEntityPersister",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "org.hibernate.persister.collection.BasicCollectionPersister",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "org.hibernate.persister.collection.OneToManyPersister",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allPublicMethods": true
     }
   ],
   "resources": [

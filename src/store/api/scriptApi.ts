@@ -125,7 +125,7 @@ export const scriptApi = baseApi.injectEndpoints({
                     patchResult.undo();
                 }
             },
-            invalidatesTags: ["FolderContent", "ScriptHistory"],
+            invalidatesTags: ["FolderContent", "ScriptHistory", "PinnedItem"],
         }),
         updateScript: builder.mutation<ShellScriptDTO, ShellScriptDTO>({
             query: (request) => ({
@@ -139,6 +139,7 @@ export const scriptApi = baseApi.injectEndpoints({
                 "FolderContent",
                 "ScriptHistory",
                 "SearchResults",
+                "PinnedItem",
             ],
         }),
         updateMarkdownScript: builder.mutation<ShellScriptDTO, ShellScriptDTO>({
@@ -153,14 +154,26 @@ export const scriptApi = baseApi.injectEndpoints({
                 "FolderContent",
                 "ScriptHistory",
                 "SearchResults",
+                "PinnedItem",
             ],
         }),
-        deleteScript: builder.mutation<void, { id: number; folderId: number }>({
-            query: ({ id, folderId }) => ({
-                url: `/scripts/${id}?folderId=${folderId}`,
+        deleteScript: builder.mutation<
+            void,
+            { id: number; folderId: number; confirmPinnedDeletion?: boolean }
+        >({
+            query: ({ id, folderId, confirmPinnedDeletion }) => ({
+                url: `/scripts/${id}?folderId=${folderId}&confirmPinnedDeletion=${confirmPinnedDeletion === true}`,
                 method: "DELETE",
+                // 428 means the script is pinned. The caller shows a dialog
+                // instead of a destructive toast.
+                silentStatuses: [428],
             }),
-            invalidatesTags: [{ type: "FolderContent" }, "ScriptHistory", "SearchResults"],
+            invalidatesTags: [
+                { type: "FolderContent" },
+                "ScriptHistory",
+                "SearchResults",
+                "PinnedItem",
+            ],
             async onQueryStarted({ id, folderId }, { dispatch, queryFulfilled }) {
                 // Optimistically update the cache
                 const patchResult = dispatch(

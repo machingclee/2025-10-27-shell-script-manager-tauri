@@ -1,4 +1,5 @@
 import React from "react";
+import { useRef } from "react";
 import { useSortable, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { defaultAnimateLayoutChanges } from "@dnd-kit/sortable";
 import { useState, useEffect } from "react";
@@ -37,12 +38,14 @@ import { Pencil, Trash2, FolderPlus, Folder, ChevronRight, ChevronDown, Plus } f
 import { ScriptsFolderResponse } from "@/types/dto";
 import { folderApi } from "@/store/api/folderApi";
 import { scriptApi } from "@/store/api/scriptApi";
-import { useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { clearRevealFolderPath } from "@/store/slices/rootFolderSlice";
 import clsx from "clsx";
 import SortableScriptItem from "./SortableScriptItem";
 import { AddMarkdownDialog } from "../FolderColumn/Dialog/AddMarkdownDialog";
 import { Textarea } from "@/components/ui/textarea";
 import NameTagDisplay from "@/lib/NameTagDisplay";
+import PinContextMenuItem from "../Pinned/PinContextMenuItem";
 
 export default function ({
     folder: folder,
@@ -51,8 +54,12 @@ export default function ({
     folder: ScriptsFolderResponse;
     closeAllFoldersTrigger: number;
 }) {
+    const dispatch = useAppDispatch();
     const [deleteFolder] = folderApi.endpoints.deleteFolder.useMutation();
     const isReordering = useAppSelector((s) => s.folder.isReorderingFolder);
+    const revealFolderPath = useAppSelector((s) => s.folder.revealFolderPath);
+    const rowRef = useRef<HTMLElement | null>(null);
+    const [isRevealed, setIsRevealed] = useState(false);
     const [updateFolder] = folderApi.endpoints.updateFolder.useMutation();
     const [createSubfolder] = folderApi.endpoints.createSubfolder.useMutation();
     const [createScript] = scriptApi.endpoints.createScript.useMutation();
@@ -65,6 +72,30 @@ export default function ({
             setIsExpanded(false);
         }
     }, [closeAllFoldersTrigger]);
+
+    // Reveal requested by the pinned-items popover: expand every ancestor in the
+    // chain, then scroll to and briefly highlight the deepest folder.
+    useEffect(() => {
+        if (!revealFolderPath || !revealFolderPath.includes(folder.id)) return;
+        setIsExpanded(true);
+
+        const isLeaf = revealFolderPath[revealFolderPath.length - 1] === folder.id;
+        if (!isLeaf) return;
+
+        rowRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+        setIsRevealed(true);
+
+        const clearPathTimer = window.setTimeout(() => dispatch(clearRevealFolderPath()), 400);
+        return () => window.clearTimeout(clearPathTimer);
+    }, [revealFolderPath, folder.id, dispatch]);
+
+    // The ring is timed separately so clearing the path (which re-runs the effect
+    // above) cannot cancel the highlight fade.
+    useEffect(() => {
+        if (!isRevealed) return;
+        const timer = window.setTimeout(() => setIsRevealed(false), 1600);
+        return () => window.clearTimeout(timer);
+    }, [isRevealed]);
 
     const onClick = () => {
         setIsExpanded(!isExpanded);
@@ -207,6 +238,7 @@ export default function ({
     };
 
     const combinedRef = (node: HTMLElement | null) => {
+        rowRef.current = node;
         setSortableNodeRef(node);
         setDroppableNodeRef(node);
     };
@@ -230,6 +262,7 @@ export default function ({
                                 "dark:hover:bg-transparent": isReordering && !showHighlight,
                                 "dark:active:bg-transparent": isReordering && !showHighlight,
                                 "bg-gray-400 dark:bg-neutral-600": showHighlight,
+                                "ring-2 ring-blue-400 dark:ring-blue-500": isRevealed,
                             })}
                         >
                             <div
@@ -302,6 +335,7 @@ export default function ({
                                 Create Subfolder
                             </ContextMenuItem>
                         )}
+                        <PinContextMenuItem kind="folder" targetId={folder.id} />
                         <ContextMenuItem
                             className="dark:hover:bg-neutral-700 dark:focus:bg-neutral-700"
                             onClick={() => {
@@ -383,7 +417,7 @@ export default function ({
                         <AlertDialogTitle>Delete Folder?</AlertDialogTitle>
                         <AlertDialogDescription>
                             Are you sure you want to delete "{folder.name}"? This will also delete
-                            all scripts in this folder. This action cannot be undone.
+                            all scripts in this folder.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

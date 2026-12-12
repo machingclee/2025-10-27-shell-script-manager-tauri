@@ -372,8 +372,7 @@ export default function SortableWorkspace({
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete Workspace?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to delete "{workspace.name}"? This action cannot
-                            be undone.
+                            Are you sure you want to delete "{workspace.name}"?
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

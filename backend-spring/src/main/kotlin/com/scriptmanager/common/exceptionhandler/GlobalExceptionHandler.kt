@@ -1,6 +1,8 @@
 package com.scriptmanager.common.exceptionhandler
 
 import com.scriptmanager.common.dto.ApiResponse
+import com.scriptmanager.common.exception.HistoryEmptyException
+import com.scriptmanager.common.exception.PinnedScriptDeleteConfirmationRequiredException
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -39,6 +41,13 @@ class GlobalExceptionHandler {
 
         // Map some common exception types to HTTP statuses and codes
         val (status, code) = when {
+            // Cmd+Z / Cmd+Y on an empty stack is a quiet no-op, not an error: the
+            // frontend passes `silentStatuses: [409]` so no destructive toast pops.
+            e is HistoryEmptyException -> Pair(HttpStatus.CONFLICT, HttpStatus.CONFLICT.value())
+            // The script is pinned. The frontend shows a confirmation dialog and
+            // retries with confirmPinnedDeletion=true. Not a toast.
+            e is PinnedScriptDeleteConfirmationRequiredException ->
+                Pair(HttpStatus.PRECONDITION_REQUIRED, HttpStatus.PRECONDITION_REQUIRED.value())
             e is IllegalArgumentException -> Pair(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.value())
             e is NoSuchElementException -> Pair(HttpStatus.NOT_FOUND, HttpStatus.NOT_FOUND.value())
             // avoid compile-time dependency on spring-security: detect by runtime class name as well

@@ -37,6 +37,9 @@ import HistoryPanel from "./app-component/History/HistoryPanel";
 import LogButton from "./app-component/Log/LogButton";
 import LogPanel from "./app-component/Log/LogPanel";
 import TagButton from "./app-component/Tag/TagButton";
+import PinnedButton from "./app-component/Pinned/PinnedButton";
+import PinConflictDialog from "./app-component/Pinned/PinConflictDialog";
+import PinnedScriptDeleteDialog from "./app-component/Pinned/PinnedScriptDeleteDialog";
 import { TagSelectionProvider } from "./app-component/Tag/tagSelection";
 import SearchPanel from "./app-component/History/SearchPanel";
 import SearchByTagsDropdown from "./app-component/History/SearchByTagsDropdown";
@@ -59,6 +62,7 @@ import {
 } from "./components/ui/dialog";
 import { Button } from "./components/ui/button";
 import { folderApi } from "./store/api/folderApi";
+import { useHistoryShortcuts } from "./hooks/useHistoryShortcuts";
 
 /** Pixel width of the home-screen folder column. Values ≤ 50 are legacy percents. */
 const DEFAULT_FOLDER_COLUMN_WIDTH_PX = 280;
@@ -105,6 +109,10 @@ function App() {
     const dispatch = useAppDispatch();
     const backendPort = useAppSelector((s) => s.config.backendPort);
     const isHistoryOpen = useAppSelector((s) => s.history.isOpen);
+
+    // Cmd+Z / Cmd+Y (and Edit → Undo / Redo) for the library, not the text
+    // fields: the hook leaves editable targets to the browser/Monaco.
+    useHistoryShortcuts();
 
     // -----------------------------------------------------------------------
     // Search panel state
@@ -229,6 +237,7 @@ function App() {
         command: string;
         inShell: boolean;
     } | null>(null);
+    const [codeExecuting, setCodeExecuting] = useState(false);
 
     const requestCloseTab = useCallback(
         (tabId: number) => {
@@ -815,6 +824,7 @@ function App() {
 
                 {/* Right-side controls — stay available on markdown tabs and return home */}
                 <div className="flex-1 right-4 z-10 flex items-center gap-2 px-4 justify-end">
+                    <PinnedButton />
                     <div
                         ref={searchFieldRef}
                         className="flex h-8 w-48 items-center overflow-hidden rounded-md border border-gray-300 bg-white focus-within:w-72 focus-within:ring-1 focus-within:ring-gray-400 dark:border-neutral-600 dark:bg-neutral-700 dark:focus-within:ring-neutral-500"
@@ -1050,6 +1060,8 @@ function App() {
                 })}
             </div>
             <Toaster />
+            <PinConflictDialog />
+            <PinnedScriptDeleteDialog />
             <ExecuteConfirmDialog
                 open={pendingCodeExec !== null}
                 onOpenChange={(open) => {
@@ -1067,10 +1079,17 @@ function App() {
                         : "Are you sure you want to execute this block?"
                 }
                 confirmLabel={pendingCodeExec?.inShell ? "Execute in new shell" : "Execute"}
-                onConfirm={() => {
+                onConfirm={async () => {
                     if (!pendingCodeExec) return;
-                    void runShellBlock(pendingCodeExec.command, pendingCodeExec.inShell);
+                    setCodeExecuting(true);
+                    try {
+                        await runShellBlock(pendingCodeExec.command, pendingCodeExec.inShell);
+                    } finally {
+                        setCodeExecuting(false);
+                        setPendingCodeExec(null);
+                    }
                 }}
+                executing={codeExecuting}
             />
             <AppClosingOverlay />
             <UnsavedChangesDialog />

@@ -12,15 +12,18 @@ import { parseNameTags, TAG_BADGE_CLASS } from "./nameTag";
 export default function NameTagDisplay({
     name,
     restClassName,
+    badgeClassName = TAG_BADGE_CLASS,
 }: {
     name: string;
     restClassName?: string;
+    /** Override the badge styling (e.g. a compact badge for a subtitle line). */
+    badgeClassName?: string;
 }) {
     const { tags, rest } = parseNameTags(name);
     return (
         <>
             {tags.map((tag, i) => (
-                <span key={i} className={TAG_BADGE_CLASS}>
+                <span key={i} className={badgeClassName}>
                     {tag}
                 </span>
             ))}

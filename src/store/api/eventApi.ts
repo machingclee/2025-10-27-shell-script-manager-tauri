@@ -46,5 +46,10 @@ export const eventApi = baseApi.injectEndpoints({
             },
             providesTags: ["EventLog"],
         }),
+        // DELETE /events/old?days=30 -> number of deleted rows
+        cleanOldEvents: builder.mutation<number, { days: number }>({
+            query: ({ days }) => ({ url: `/events/old?days=${days}`, method: "DELETE" }),
+            invalidatesTags: ["EventLog"],
+        }),
     }),
 });

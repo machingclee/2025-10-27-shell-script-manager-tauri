@@ -111,11 +111,14 @@ class ScriptController(
         @Parameter(description = "Script ID", required = true)
         @PathVariable id: Int,
         @Parameter(description = "Folder ID containing the script", required = true)
-        @RequestParam folderId: Int
+        @RequestParam folderId: Int,
+        @Parameter(description = "True after the user confirms deleting a script that still has pins")
+        @RequestParam(defaultValue = "false") confirmPinnedDeletion: Boolean
     ): ApiResponse<Unit> {
         val command = DeleteScriptCommand(
             scriptId = id,
-            folderId = folderId
+            folderId = folderId,
+            confirmPinnedDeletion = confirmPinnedDeletion,
         )
         commandBus.send(command)
         return ApiResponse()

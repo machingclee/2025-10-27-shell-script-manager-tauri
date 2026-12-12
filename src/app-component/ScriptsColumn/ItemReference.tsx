@@ -1,8 +1,8 @@
 import { scriptApi } from "@/store/api/scriptApi";
-import { useAppDispatch } from "@/store/hooks";
-import { invoke } from "@tauri-apps/api/core";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { executeScriptWithSpinner } from "@/lib/runScriptWithSpinner";
 import { emit } from "@tauri-apps/api/event";
-import { FileText, Terminal } from "lucide-react";
+import { FileText, Loader2, Terminal } from "lucide-react";
 import { useState } from "react";
 import {
     ContextMenu,
@@ -35,22 +35,32 @@ export default function ItemReference({
     });
 
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const [busy, setBusy] = useState(false);
+    /** The same redux spinner every script item uses; the chip shows it too. */
+    const executingScript = useAppSelector(
+        (state) => (state.folder.scripts.executing[scriptId ?? 0] ?? { loading: false }).loading
+    );
 
     const executeScript = async () => {
-        if (!script) return;
+        if (!script || script.id == null) return;
+        setBusy(true);
         try {
-            if (script.showShell) {
-                await invoke("execute_command_in_shell", { command: script.command });
-            } else {
-                await invoke("execute_command", { command: script.command });
-            }
-            if (script.id != null) {
-                await dispatch(
-                    scriptApi.endpoints.notifyScriptExecuted.initiate({ scriptId: script.id })
-                );
-            }
+            await executeScriptWithSpinner({
+                dispatch,
+                scriptId: script.id,
+                command: script.command,
+                showShell: script.showShell,
+                notifyExecuted: ({ scriptId: ranId }) =>
+                    dispatch(
+                        scriptApi.endpoints.notifyScriptExecuted.initiate({ scriptId: ranId })
+                    ),
+            });
         } catch (err) {
             console.error("ItemReference execute error:", err);
+        } finally {
+            // The dialog stays open (spinner running) until the run is done.
+            setBusy(false);
+            setConfirmOpen(false);
         }
     };
 
@@ -120,6 +130,7 @@ export default function ItemReference({
                 scriptName={script.name}
                 scriptCommand={script.command}
                 onConfirm={executeScript}
+                executing={busy || executingScript}
             />
 
             <ContextMenu>
@@ -144,6 +155,12 @@ export default function ItemReference({
                                 ) : (
                                     <Terminal
                                         className="flex-shrink-0"
+                                        style={{ width: "1em", height: "1em" }}
+                                    />
+                                )}
+                                {executingScript && (
+                                    <Loader2
+                                        className="flex-shrink-0 animate-spin"
                                         style={{ width: "1em", height: "1em" }}
                                     />
                                 )}

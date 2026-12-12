@@ -17,7 +17,8 @@ import { appStateApi } from "@/store/api/appStateApi";
 import { scriptApi } from "@/store/api/scriptApi";
 import AssignTagDialog from "@/app-component/ScriptsColumn/AssignTagDialog";
 import ScriptTagClipboardItems from "@/app-component/ScriptsColumn/ScriptTagClipboardItems";
-import type { ScriptAssignedTag } from "@/types/dto";
+import PinContextMenuItem from "@/app-component/Pinned/PinContextMenuItem";
+import type { ScriptAssignedTag, ScriptPinInfo } from "@/types/dto";
 
 type SearchResultScript = {
     id?: number | null;
@@ -38,12 +39,18 @@ export default function SearchResultItem({
     rootFolderId,
     parentFolderPath,
     preview,
+    pins,
 }: {
     script: SearchResultScript;
     /** Workspace-level root folder id. Navigation is a no-op when missing. */
     rootFolderId?: number | null;
     parentFolderPath?: string;
     preview: React.ReactNode;
+    /**
+     * Pins carried by the payload (the history API returns them). Omit to let the
+     * menu read the cached pin list.
+     */
+    pins?: ScriptPinInfo[];
 }) {
     const dispatch = useAppDispatch();
     const [isSelected, setIsSelected] = useState(false);
@@ -183,6 +190,7 @@ export default function SearchResultItem({
                             scriptId={script.id}
                             assignedTags={script.assignedTags}
                         />
+                        <PinContextMenuItem kind="script" targetId={script.id} pins={pins} />
                     </>
                 )}
             </ContextMenuContent>

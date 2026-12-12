@@ -283,7 +283,7 @@ function TagCard({ tag }: { tag: TagDTO }) {
                         <AlertDialogTitle>Delete Tag?</AlertDialogTitle>
                         <AlertDialogDescription>
                             Are you sure you want to delete "{tag.name}"? It is removed from every
-                            script. This action cannot be undone.
+                            script.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

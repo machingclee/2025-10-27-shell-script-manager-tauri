@@ -2,6 +2,8 @@ package com.scriptmanager.boundedcontext.scriptmanager.commandhandler
 
 import com.machingclee.domain.util.common.interfaces.CommandHandler
 import com.machingclee.domain.util.common.interfaces.EventQueue
+import com.scriptmanager.boundedcontext.history.service.HistoryStep
+import com.scriptmanager.boundedcontext.history.service.SessionHistory
 import com.scriptmanager.boundedcontext.scriptmanager.command.workspace.ReorderWorkspacesCommand
 import com.scriptmanager.boundedcontext.scriptmanager.event.WorkspacesReorderedEvent
 import com.scriptmanager.common.entity.toDTO
@@ -11,7 +13,8 @@ import org.springframework.stereotype.Component
 
 @Component
 class ReorderWorkspacesHandler(
-    private val workspaceRepository: WorkspaceRepository
+    private val workspaceRepository: WorkspaceRepository,
+    private val history: SessionHistory
 ) : CommandHandler<ReorderWorkspacesCommand, Unit> {
 
     override fun handle(eventQueue: EventQueue, command: ReorderWorkspacesCommand) {
@@ -43,6 +46,20 @@ class ReorderWorkspacesHandler(
                 toIndex = command.toIndex
             )
         )
+
+        if (command.fromIndex != command.toIndex) {
+            history.recordHistory(
+                eventQueue,
+                HistoryStep(
+                    label = "Reorder workspaces",
+                    undo = ReorderWorkspacesCommand(
+                        fromIndex = command.toIndex,
+                        toIndex = command.fromIndex
+                    ),
+                    redo = command
+                )
+            )
+        }
         //return movedWorkspace.toDTO()
     }
 

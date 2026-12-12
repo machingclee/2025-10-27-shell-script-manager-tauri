@@ -49,6 +49,10 @@ export const folderApi = baseApi.injectEndpoints({
             query: (id) => ({
                 url: `/folders/${id}`,
                 method: "GET",
+                // Undo can delete the folder this panel is showing. A 404 there
+                // means "gone", not "something went wrong", so it stays silent and
+                // ScriptsColumn falls back to no selection.
+                silentStatuses: [404],
             }),
             providesTags: (_, __, id) => [{ type: "FolderContent", id: id }],
         }),
@@ -71,6 +75,7 @@ export const folderApi = baseApi.injectEndpoints({
                 "Workspace",
                 "WorkspaceDetail",
                 "ScriptHistory",
+                "PinnedItem",
             ],
             onQueryStarted: async (id, { dispatch, queryFulfilled, getState }) => {
                 try {
@@ -130,7 +135,7 @@ export const folderApi = baseApi.injectEndpoints({
                 method: "PUT",
                 body: args,
             }),
-            invalidatesTags: ["Folder", "FolderContent", "Workspace", "ScriptHistory"],
+            invalidatesTags: ["Folder", "FolderContent", "Workspace", "ScriptHistory", "PinnedItem"],
         }),
 
         reorderFolders: builder.mutation<

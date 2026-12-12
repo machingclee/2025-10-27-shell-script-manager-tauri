@@ -1726,11 +1726,20 @@ fn setup_macos_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
         AboutMetadataBuilder, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, Submenu,
     };
 
-    // Edit menu with standard shortcuts
-    let undo = PredefinedMenuItem::undo(app, None)?;
-    let redo_item = MenuItemBuilder::with_id("redo", "Redo")
-        .accelerator("Cmd+Y")
-        .build(app)?;
+    // Undo / Redo are custom items with *no accelerator*, on purpose.
+    //
+    // AppKit answers a menu item's key equivalent before WKWebView's JS `keydown`
+    // handler ever runs, so `PredefinedMenuItem::undo` (⌘Z) and the old ⌘Y
+    // accelerator on Redo swallowed the chords here and the webview could never
+    // decide what to do with them. Without an accelerator, ⌘Z / ⌘⇧Z / ⌘Y reach
+    // the page, where `useHistoryShortcuts` applies the library's undo/redo only
+    // when the focus is NOT in an `<input>`, `<textarea>`, `[contenteditable]` or
+    // Monaco editor — those keep native text undo/redo.
+    //
+    // Clicks on these items are forwarded to the focused window as
+    // `history-undo` / `history-redo`, so Edit → Undo still works while typing.
+    let undo = MenuItemBuilder::with_id("undo", "Undo").build(app)?;
+    let redo_item = MenuItemBuilder::with_id("redo", "Redo").build(app)?;
     let cut = PredefinedMenuItem::cut(app, None)?;
     let copy = PredefinedMenuItem::copy(app, None)?;
     let paste = PredefinedMenuItem::paste(app, None)?;
@@ -1785,9 +1794,22 @@ fn setup_menu_handlers(app: &tauri::App) {
     use tauri::Emitter;
 
     app.on_menu_event(move |app, event| {
-        if event.id() == "redo" {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.eval("document.execCommand('redo')");
+        if event.id() == "undo" || event.id() == "redo" {
+            let event_name = if event.id() == "undo" {
+                "history-undo"
+            } else {
+                "history-redo"
+            };
+            // The focused window may be a markdown subwindow, not "main".
+            let target = app
+                .webview_windows()
+                .into_values()
+                .find(|window| window.is_focused().unwrap_or(false))
+                .or_else(|| app.get_webview_window("main"));
+            if let Some(window) = target {
+                window.emit(event_name, ()).unwrap_or_else(|e| {
+                    eprintln!("Failed to emit {} event: {}", event_name, e);
+                });
             }
         }
 

@@ -2,6 +2,8 @@ package com.scriptmanager.boundedcontext.scriptmanager.commandhandler
 
 import com.machingclee.domain.util.common.interfaces.CommandHandler
 import com.machingclee.domain.util.common.interfaces.EventQueue
+import com.scriptmanager.boundedcontext.history.service.HistoryStep
+import com.scriptmanager.boundedcontext.history.service.SessionHistory
 import com.scriptmanager.boundedcontext.scriptmanager.command.workspace.ReorderFoldersCommand
 import com.scriptmanager.boundedcontext.scriptmanager.event.FoldersReorderedEvent
 import com.scriptmanager.common.entity.ScriptsFolder
@@ -14,7 +16,8 @@ import org.springframework.stereotype.Component
 @Component
 class ReorderFoldersHandler(
     private val folderRepository: ScriptsFolderRepository,
-    private val workspaceRepository: WorkspaceRepository
+    private val workspaceRepository: WorkspaceRepository,
+    private val history: SessionHistory
 ) : CommandHandler<ReorderFoldersCommand, Unit> {
 
     override fun handle(eventQueue: EventQueue, command: ReorderFoldersCommand) {
@@ -76,6 +79,22 @@ class ReorderFoldersHandler(
                 toIndex = command.toIndex
             )
         )
+
+        if (command.fromIndex != command.toIndex) {
+            history.recordHistory(
+                eventQueue,
+                HistoryStep(
+                    label = "Reorder folders",
+                    undo = ReorderFoldersCommand(
+                        parentFolderId = command.parentFolderId,
+                        parentWorkspaceId = command.parentWorkspaceId,
+                        fromIndex = command.toIndex,
+                        toIndex = command.fromIndex
+                    ),
+                    redo = command
+                )
+            )
+        }
     }
 
     private fun reorderFolders(command: ReorderFoldersCommand, subfolders: MutableList<ScriptsFolder>) {

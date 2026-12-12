@@ -1,4 +1,4 @@
-import { Terminal } from "lucide-react";
+import { Loader2, Terminal } from "lucide-react";
 import {
     Dialog,
     DialogContent,
@@ -13,9 +13,19 @@ interface ExecuteConfirmDialogProps {
     onOpenChange: (open: boolean) => void;
     scriptName: string;
     scriptCommand: string;
-    onConfirm: () => void;
+    /**
+     * Starts the run. The parent owns closing the dialog, so it can keep it
+     * open while the command runs and close it once the run is done.
+     */
+    onConfirm: () => void | Promise<void>;
     message?: string;
     confirmLabel?: string;
+    /**
+     * True while the command runs: the confirm button turns into a spinner and
+     * cannot fire twice. Dismissing stays possible, so a long command never
+     * traps the dialog — the item's own spinner keeps reporting progress.
+     */
+    executing?: boolean;
 }
 
 export default function ExecuteConfirmDialog({
@@ -26,6 +36,7 @@ export default function ExecuteConfirmDialog({
     onConfirm,
     message = "Are you sure you want to execute this script?",
     confirmLabel = "Execute",
+    executing = false,
 }: ExecuteConfirmDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -48,16 +59,17 @@ export default function ExecuteConfirmDialog({
                         onClick={() => onOpenChange(false)}
                         className="border-neutral-600 text-neutral-300 hover:bg-neutral-800"
                     >
-                        Cancel
+                        {executing ? "Hide" : "Cancel"}
                     </Button>
                     <Button
+                        disabled={executing}
                         onClick={() => {
-                            onConfirm();
-                            onOpenChange(false);
+                            void onConfirm();
                         }}
                         className="bg-blue-600 hover:bg-blue-500 text-white"
                     >
-                        {confirmLabel}
+                        {executing && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                        {executing ? "Running…" : confirmLabel}
                     </Button>
                 </DialogFooter>
             </DialogContent>

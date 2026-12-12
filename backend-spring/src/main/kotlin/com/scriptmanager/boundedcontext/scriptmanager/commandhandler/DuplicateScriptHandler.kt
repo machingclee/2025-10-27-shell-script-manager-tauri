@@ -2,8 +2,13 @@ package com.scriptmanager.boundedcontext.scriptmanager.commandhandler
 
 import com.machingclee.domain.util.common.interfaces.CommandHandler
 import com.machingclee.domain.util.common.interfaces.EventQueue
+import com.scriptmanager.boundedcontext.history.service.HistoryStep
+import com.scriptmanager.boundedcontext.history.service.SessionHistory
+import com.scriptmanager.boundedcontext.scriptmanager.command.historyreplay.RestoreScriptCommand
+import com.scriptmanager.boundedcontext.scriptmanager.command.script.DeleteScriptCommand
 import com.scriptmanager.boundedcontext.scriptmanager.command.script.DuplicateScriptCommand
 import com.scriptmanager.boundedcontext.scriptmanager.event.ScriptDuplicatedEvent
+import com.scriptmanager.boundedcontext.scriptmanager.snapshot.SnapshotFactory
 import com.scriptmanager.common.dto.ShellScriptResponse
 import com.scriptmanager.common.dto.toResponse
 import com.scriptmanager.common.entity.ShellScript
@@ -16,7 +21,9 @@ import org.springframework.stereotype.Component
 @Component
 class DuplicateScriptHandler(
     private val scriptRepository: ShellScriptRepository,
-    private val entityManager: EntityManager
+    private val entityManager: EntityManager,
+    private val history: SessionHistory,
+    private val snapshots: SnapshotFactory
 ) : CommandHandler<DuplicateScriptCommand, ShellScriptResponse> {
 
     override fun handle(eventQueue: EventQueue, command: DuplicateScriptCommand): ShellScriptResponse {
@@ -46,6 +53,18 @@ class DuplicateScriptHandler(
                 script = response
             )
         )
+
+        // Captured after the duplicate took its slot right before the source.
+        val snapshot = snapshots.script(saved)
+        history.recordHistory(
+            eventQueue,
+            HistoryStep(
+                label = "Duplicate script",
+                undo = DeleteScriptCommand(scriptId = saved.id!!, folderId = folder.id!!),
+                redo = RestoreScriptCommand(snapshot)
+            )
+        )
+
         return response
     }
 

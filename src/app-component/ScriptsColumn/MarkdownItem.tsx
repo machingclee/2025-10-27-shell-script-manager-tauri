@@ -27,6 +27,12 @@ import { Trash2, FileText, Link, ExternalLink, Pencil, FolderOpen, Tag, Copy } f
 import MoveToFolderMenu from "./MoveToFolderMenu";
 import AssignTagDialog from "./AssignTagDialog";
 import ScriptTagClipboardItems from "./ScriptTagClipboardItems";
+import PinContextMenuItem from "../Pinned/PinContextMenuItem";
+import {
+    deleteScriptResolvingPins,
+    useScriptPinWarning,
+} from "../Pinned/deletePinnedScript";
+import DeleteConfirmMessage, { QuotedScriptMessage } from "../Pinned/DeleteConfirmMessage";
 import AssignedTagBadge from "@/lib/AssignedTagBadge";
 import {
     Dialog,
@@ -63,6 +69,8 @@ export default function MarkdownItem({
     const isHistory = variant === "history";
     const dispatch = useAppDispatch();
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [pinConfirm, setPinConfirm] = useState<string | null>(null);
+    const { pinCount, pins } = useScriptPinWarning(isDeleteOpen ? script.id : null);
     const [isRenameOpen, setIsRenameOpen] = useState(false);
     const [isAssignTagOpen, setIsAssignTagOpen] = useState(false);
     const [newName, setNewName] = useState(script.name);
@@ -106,8 +114,22 @@ export default function MarkdownItem({
     };
 
     const confirmDelete = async () => {
-        await deleteScript({ id: script.id!, folderId: parentFolderId });
-        setIsDeleteOpen(false);
+        if (script.id == null) return;
+        const result = await deleteScriptResolvingPins(
+            (confirmPinnedDeletion) =>
+                deleteScript({
+                    id: script.id!,
+                    folderId: parentFolderId,
+                    confirmPinnedDeletion,
+                }).unwrap(),
+            { pinCount, confirmed: pinConfirm != null }
+        );
+        if (result?.ok) {
+            setPinConfirm(null);
+            setIsDeleteOpen(false);
+            return;
+        }
+        if (result && !result.ok) setPinConfirm(result.message);
     };
 
     return (
@@ -231,6 +253,7 @@ export default function MarkdownItem({
                                     scriptId={script.id}
                                     assignedTags={script.assignedTags}
                                 />
+                                <PinContextMenuItem kind="script" targetId={script.id} />
                             </>
                         )}
                     </ContextMenuContent>
@@ -257,6 +280,7 @@ export default function MarkdownItem({
                                     scriptId={script.id}
                                     assignedTags={script.assignedTags}
                                 />
+                                <PinContextMenuItem kind="script" targetId={script.id} />
                             </>
                         )}
                     </ContextMenuContent>
@@ -303,6 +327,7 @@ export default function MarkdownItem({
                                     scriptId={script.id}
                                     assignedTags={script.assignedTags}
                                 />
+                                <PinContextMenuItem kind="script" targetId={script.id} />
                             </>
                         )}
                         <ContextMenuSeparator className="dark:bg-neutral-700" />
@@ -376,18 +401,41 @@ export default function MarkdownItem({
                 </DialogContent>
             </Dialog>
 
-            <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+            <AlertDialog
+                open={isDeleteOpen}
+                onOpenChange={(open) => {
+                    setIsDeleteOpen(open);
+                    if (!open) setPinConfirm(null);
+                }}
+            >
                 <AlertDialogContent className="bg-white text-black dark:bg-neutral-800 dark:text-white dark:border-neutral-700">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Markdown?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Are you sure you want to delete "{script.name}"? This action cannot be
-                            undone.
+                        <AlertDialogTitle>
+                            {pinConfirm ? "Delete pinned script?" : "Delete Markdown?"}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription asChild>
+                            <div>
+                                {pinConfirm ? (
+                                    <QuotedScriptMessage
+                                        message={pinConfirm}
+                                        scriptName={script.name}
+                                    />
+                                ) : (
+                                    <DeleteConfirmMessage name={script.name} pins={pins} />
+                                )}
+                            </div>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+                        <AlertDialogAction
+                            onClick={(event) => {
+                                event.preventDefault();
+                                void confirmDelete();
+                            }}
+                        >
+                            Delete
+                        </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
