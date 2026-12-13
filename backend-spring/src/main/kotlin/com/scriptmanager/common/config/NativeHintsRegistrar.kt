@@ -38,6 +38,7 @@ import com.scriptmanager.common.dto.ReorderPinnedWorkspacesRequest
 import com.scriptmanager.common.dto.SetPinnedItemWorkspaceRequest
 import com.scriptmanager.common.dto.UpdatePinnedWorkspaceRequest
 import com.scriptmanager.common.dto.ScriptAssignedTagResponse
+import com.scriptmanager.common.dto.ShellScriptResponse
 import com.scriptmanager.common.entity.*
 import org.springframework.aot.hint.MemberCategory
 import org.springframework.aot.hint.RuntimeHints
@@ -179,6 +180,9 @@ class NativeHintsRegistrar : RuntimeHintsRegistrar {
             HistoricalShellScriptDTO::class.java,
             ScriptsFolderDTO::class.java,
             ShellScriptDTO::class.java,
+            // GET /scripts/{id} returns this shape (it embeds assignedTags), just
+            // like the folder listing the script card is rendered from.
+            ShellScriptResponse::class.java,
             WorkspaceDTO::class.java,
             TagDTO::class.java,
             AssignedTagDTO::class.java,

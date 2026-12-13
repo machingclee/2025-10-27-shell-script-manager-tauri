@@ -3432,6 +3432,18 @@
       "queryAllDeclaredMethods": true
     },
     {
+      "type": "com.scriptmanager.common.dto.ShellScriptResponse",
+      "allDeclaredConstructors": true,
+      "allPublicConstructors": true,
+      "allDeclaredMethods": true,
+      "allPublicMethods": true,
+      "allDeclaredFields": true,
+      "allPublicFields": true,
+      "allRecordComponents": true,
+      "queryAllPublicMethods": true,
+      "queryAllDeclaredMethods": true
+    },
+    {
       "type": "com.scriptmanager.common.dto.ScriptAssignedTagResponse",
       "allDeclaredConstructors": true,
       "allPublicConstructors": true,

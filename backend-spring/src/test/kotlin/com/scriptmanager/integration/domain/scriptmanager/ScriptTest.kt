@@ -2,8 +2,11 @@ package com.scriptmanager.integration.boundedcontext.scriptmanager
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.machingclee.domain.util.common.interfaces.CommandBus
+import com.machingclee.domain.util.common.query.interfaces.QueryBus
 import com.scriptmanager.boundedcontext.scriptmanager.command.folder.CreateFolderCommand
 import com.scriptmanager.boundedcontext.scriptmanager.command.script.*
+import com.scriptmanager.boundedcontext.scriptmanager.command.tag.CreateTagCommand
+import com.scriptmanager.boundedcontext.scriptmanager.query.GetScriptByIdQuery
 import com.scriptmanager.integration.BaseTest
 import com.scriptmanager.repository.EventRepository
 import com.scriptmanager.repository.ScriptsFolderRepository
@@ -28,6 +31,7 @@ class ScriptTest(
     private val scriptRepository: ShellScriptRepository,
     private val folderRepository: ScriptsFolderRepository,
     private val commandBus: CommandBus,
+    private val queryBus: QueryBus,
     private val objectMapper: ObjectMapper,
     private val entityManager: EntityManager
 ) : BaseTest(eventRepository) {
@@ -327,6 +331,31 @@ class ScriptTest(
         val historyEvents = eventRepository.findAll()
             .filter { it.getEventType() == "ScriptHistoryCreatedEvent" }
         assertEquals(1, historyEvents.size)
+    }
+
+    /**
+     * The pinned popover opens "Tag Assignment" from GET /scripts/{id}. That
+     * response must carry the same tag set as the folder listing, otherwise the
+     * dialog opens with every tag unchecked and cannot remove existing tags.
+     */
+    @Test
+    @Transactional
+    fun `Should include assigned tags in the script by-id query`() {
+        val folder = commandBus.send(CreateFolderCommand("TagDetailFolder_${System.currentTimeMillis()}"))
+        val script = commandBus.send(
+            CreateScriptCommand(
+                folderId = folder.id!!,
+                name = "TaggedScript_${System.currentTimeMillis()}",
+                content = "echo 'tagged'"
+            )
+        )
+        val tag = commandBus.send(CreateTagCommand("PinnedDetailTag_${System.currentTimeMillis()}"))
+        commandBus.send(AssignTagToScriptCommand(script.id!!, listOf(tag.id!!)))
+
+        val detail = queryBus.send(GetScriptByIdQuery(script.id!!))
+
+        assertEquals(script.id, detail.id)
+        assertEquals(listOf(tag.name), detail.assignedTags.map { it.name })
     }
 }
 

@@ -18,7 +18,8 @@ import { scriptApi } from "@/store/api/scriptApi";
 import AssignTagDialog from "@/app-component/ScriptsColumn/AssignTagDialog";
 import ScriptTagClipboardItems from "@/app-component/ScriptsColumn/ScriptTagClipboardItems";
 import PinContextMenuItem from "@/app-component/Pinned/PinContextMenuItem";
-import type { ScriptAssignedTag, ScriptPinInfo } from "@/types/dto";
+import ScriptItem from "@/app-component/ScriptsColumn/ScriptItem";
+import type { ScriptAssignedTag, ScriptPinInfo, ShellScriptDTO } from "@/types/dto";
 
 type SearchResultScript = {
     id?: number | null;
@@ -40,6 +41,8 @@ export default function SearchResultItem({
     parentFolderPath,
     preview,
     pins,
+    fullScript,
+    hideDuplicate = false,
 }: {
     script: SearchResultScript;
     /** Workspace-level root folder id. Navigation is a no-op when missing. */
@@ -51,6 +54,13 @@ export default function SearchResultItem({
      * menu read the cached pin list.
      */
     pins?: ScriptPinInfo[];
+    /**
+     * The complete shell script. When given (non-markdown), the card gets the same
+     * context menu as a script card in the main app instead of the lite one.
+     */
+    fullScript?: ShellScriptDTO;
+    /** Omit the Duplicate entry (history rows). */
+    hideDuplicate?: boolean;
 }) {
     const dispatch = useAppDispatch();
     const [isSelected, setIsSelected] = useState(false);
@@ -119,10 +129,7 @@ export default function SearchResultItem({
         handleRun();
     };
 
-    return (
-        <>
-        <ContextMenu>
-            <ContextMenuTrigger asChild>
+    const card = (
                 <div
                     className={`px-3 py-2 rounded-md border transition-colors cursor-pointer w-full overflow-hidden select-none ${
                         isSelected
@@ -167,7 +174,33 @@ export default function SearchResultItem({
                     )}
                     {preview}
                 </div>
-            </ContextMenuTrigger>
+    );
+
+    if (fullScript && !script.isMarkdown && fullScript.id != null) {
+        return (
+            <ScriptItem
+                script={fullScript}
+                parentFolderId={folderId}
+                triggerOverride={card}
+                hideDuplicate={hideDuplicate}
+                extraMenuItems={
+                    <ContextMenuItem
+                        onClick={goToRootFolder}
+                        disabled={!folderId}
+                        className="cursor-pointer hover:bg-gray-100 dark:hover:bg-neutral-700"
+                    >
+                        <FolderOpen className="w-4 h-4 mr-2" />
+                        Go to root folder
+                    </ContextMenuItem>
+                }
+            />
+        );
+    }
+
+    return (
+        <>
+        <ContextMenu>
+            <ContextMenuTrigger asChild>{card}</ContextMenuTrigger>
             <ContextMenuContent className="bg-white dark:bg-neutral-800 dark:text-white dark:border-neutral-700">
                 <ContextMenuItem
                     onClick={goToRootFolder}

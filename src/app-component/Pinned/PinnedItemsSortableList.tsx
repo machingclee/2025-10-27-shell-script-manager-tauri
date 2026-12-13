@@ -1,6 +1,6 @@
 import React from "react";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import type { PinnedItemResponse, PinnedWorkspaceDTO } from "@/store/api/pinnedItemApi";
+import type { PinnedItemResponse } from "@/store/api/pinnedItemApi";
 import SortablePinnedItemRow from "./SortablePinnedItemRow";
 
 /**
@@ -11,23 +11,19 @@ import SortablePinnedItemRow from "./SortablePinnedItemRow";
 export default function PinnedItemsSortableList({
     scope,
     items,
-    workspaces,
     isDragging,
     suppressClickRef,
     onActivate,
     onUnpin,
-    onSetWorkspace,
     emptyHint,
     draggingHint,
 }: {
     scope: number | null;
     items: PinnedItemResponse[];
-    workspaces: PinnedWorkspaceDTO[];
     isDragging: boolean;
     suppressClickRef: React.MutableRefObject<boolean>;
     onActivate: (item: PinnedItemResponse) => void;
     onUnpin: (item: PinnedItemResponse) => void;
-    onSetWorkspace: (item: PinnedItemResponse, workspaceId: number | null) => void;
     emptyHint?: string;
     draggingHint?: string;
 }) {
@@ -50,10 +46,8 @@ export default function PinnedItemsSortableList({
                         key={item.id}
                         item={item}
                         scope={scope}
-                        workspaces={workspaces}
                         onActivate={onActivate}
                         onUnpin={onUnpin}
-                        onSetWorkspace={onSetWorkspace}
                         suppressClickRef={suppressClickRef}
                     />
                 ))}

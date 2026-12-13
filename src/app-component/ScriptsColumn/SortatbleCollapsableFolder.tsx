@@ -5,47 +5,15 @@ import { defaultAnimateLayoutChanges } from "@dnd-kit/sortable";
 import { useState, useEffect } from "react";
 import { CSS } from "@dnd-kit/utilities";
 import { useDroppable, useDndContext } from "@dnd-kit/core";
-import {
-    ContextMenu,
-    ContextMenuTrigger,
-    ContextMenuContent,
-    ContextMenuItem,
-} from "@/components/ui/context-menu";
 import { cn } from "@/lib/utils";
-import { GripVertical } from "lucide-react";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import {
-    AlertDialog,
-    AlertDialogContent,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogCancel,
-    AlertDialogAction,
-} from "@/components/ui/alert-dialog";
-import { Pencil, Trash2, FolderPlus, Folder, ChevronRight, ChevronDown, Plus } from "lucide-react";
+import { GripVertical, Folder, ChevronRight, ChevronDown } from "lucide-react";
 import { ScriptsFolderResponse } from "@/types/dto";
-import { folderApi } from "@/store/api/folderApi";
-import { scriptApi } from "@/store/api/scriptApi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { clearRevealFolderPath } from "@/store/slices/rootFolderSlice";
 import clsx from "clsx";
 import SortableScriptItem from "./SortableScriptItem";
-import { AddMarkdownDialog } from "../FolderColumn/Dialog/AddMarkdownDialog";
-import { Textarea } from "@/components/ui/textarea";
 import NameTagDisplay from "@/lib/NameTagDisplay";
-import PinContextMenuItem from "../Pinned/PinContextMenuItem";
+import ScriptFolderContextMenu from "./ScriptFolderContextMenu";
 
 export default function ({
     folder: folder,
@@ -55,15 +23,10 @@ export default function ({
     closeAllFoldersTrigger: number;
 }) {
     const dispatch = useAppDispatch();
-    const [deleteFolder] = folderApi.endpoints.deleteFolder.useMutation();
     const isReordering = useAppSelector((s) => s.folder.isReorderingFolder);
     const revealFolderPath = useAppSelector((s) => s.folder.revealFolderPath);
     const rowRef = useRef<HTMLElement | null>(null);
     const [isRevealed, setIsRevealed] = useState(false);
-    const [updateFolder] = folderApi.endpoints.updateFolder.useMutation();
-    const [createSubfolder] = folderApi.endpoints.createSubfolder.useMutation();
-    const [createScript] = scriptApi.endpoints.createScript.useMutation();
-    const [createMarkdownScript] = scriptApi.endpoints.createMarkdownScript.useMutation();
     const [isExpanded, setIsExpanded] = useState(false);
 
     // Close folder when closeAllFoldersTrigger changes
@@ -101,23 +64,6 @@ export default function ({
         setIsExpanded(!isExpanded);
     };
     const isSelected = false;
-    const onRename = (newName: string) => {
-        updateFolder({
-            id: folder.id,
-            ordering: folder.ordering,
-            createdAt: folder.createdAt!,
-            createdAtHk: folder.createdAtHk!,
-            systemLevel: folder.systemLevel ?? "USER",
-            name: newName,
-        });
-    };
-    const onDelete = (id: number) => {
-        deleteFolder(id);
-    };
-    const onCreateSubfolder = async (parentId: number, subfolderName: string) => {
-        console.log("onCreateSubfolder", parentId, subfolderName);
-        await createSubfolder({ parentFolderId: parentId, name: subfolderName });
-    };
 
     const {
         attributes,
@@ -170,18 +116,6 @@ export default function ({
         }
     }, [isDragging]);
 
-    const [isRenameOpen, setIsRenameOpen] = useState(false);
-    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-    const [isCreateSubfolderOpen, setIsCreateSubfolderOpen] = useState(false);
-    const [isAddScriptOpen, setIsAddScriptOpen] = useState(false);
-    const [isAddMarkdownOpen, setIsAddMarkdownOpen] = useState(false);
-    const [markdownName, setMarkdownName] = useState("");
-    const [markdownContent, setMarkdownContent] = useState("");
-    const [newName, setNewName] = useState(folder.name);
-    const [subfolderName, setSubfolderName] = useState("");
-    const [scriptName, setScriptName] = useState("");
-    const [scriptCommand, setScriptCommand] = useState("");
-
     const style: React.CSSProperties = {
         transform: CSS.Transform.toString(transform),
         transition: transform ? "none" : transition, // Disable transition while transforming
@@ -190,51 +124,6 @@ export default function ({
         height: "auto",
         minHeight: "fit-content",
         touchAction: "none",
-    };
-
-    const handleRename = () => {
-        onRename(newName);
-        setIsRenameOpen(false);
-    };
-
-    const handleDelete = () => {
-        onDelete(folder.id);
-        setIsDeleteOpen(false);
-    };
-
-    const handleCreateSubfolder = async () => {
-        console.log("handleCreateSubfolder", subfolderName);
-        if (subfolderName.trim()) {
-            await onCreateSubfolder(folder.id, subfolderName);
-            setSubfolderName("");
-            setIsCreateSubfolderOpen(false);
-        }
-    };
-
-    const handleAddScript = async () => {
-        if (scriptName.trim() && scriptCommand.trim()) {
-            await createScript({
-                name: scriptName,
-                content: scriptCommand,
-                folderId: folder.id,
-            });
-            setScriptName("");
-            setScriptCommand("");
-            setIsAddScriptOpen(false);
-        }
-    };
-
-    const handleAddMarkdown = async () => {
-        if (markdownName.trim()) {
-            await createMarkdownScript({
-                name: markdownName,
-                content: markdownContent,
-                folderId: folder.id,
-            });
-            setMarkdownName("");
-            setMarkdownContent("");
-            setIsAddMarkdownOpen(false);
-        }
     };
 
     const combinedRef = (node: HTMLElement | null) => {
@@ -246,8 +135,7 @@ export default function ({
     return (
         <>
             <div style={style} {...attributes} className="w-full flex-shrink-0" ref={combinedRef}>
-                <ContextMenu>
-                    <ContextMenuTrigger asChild>
+                <ScriptFolderContextMenu folder={folder}>
                         <div
                             onClick={onClick}
                             className={clsx({
@@ -298,63 +186,7 @@ export default function ({
                                 )}
                             </div>
                         </div>
-                    </ContextMenuTrigger>
-                    <ContextMenuContent className="bg-white dark:bg-neutral-800 dark:border-neutral-700">
-                        <ContextMenuItem
-                            className="dark:hover:bg-neutral-700 dark:focus:bg-neutral-700"
-                            onClick={() => {
-                                setMarkdownName("");
-                                setMarkdownContent("");
-                                setIsAddMarkdownOpen(true);
-                            }}
-                        >
-                            <Plus className="w-4 h-4 mr-2" />
-                            Add Markdown
-                        </ContextMenuItem>
-                        <ContextMenuItem
-                            className="dark:hover:bg-neutral-700 dark:focus:bg-neutral-700"
-                            onClick={() => {
-                                setScriptName("");
-                                setScriptCommand("");
-                                setIsAddScriptOpen(true);
-                            }}
-                        >
-                            <Plus className="w-4 h-4 mr-2" />
-                            Add Script
-                        </ContextMenuItem>
-                        {!folder.parentFolder && (
-                            <ContextMenuItem
-                                className="dark:hover:bg-neutral-700 dark:focus:bg-neutral-700"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSubfolderName("");
-                                    setIsCreateSubfolderOpen(true);
-                                }}
-                            >
-                                <FolderPlus className="w-4 h-4 mr-2" />
-                                Create Subfolder
-                            </ContextMenuItem>
-                        )}
-                        <PinContextMenuItem kind="folder" targetId={folder.id} />
-                        <ContextMenuItem
-                            className="dark:hover:bg-neutral-700 dark:focus:bg-neutral-700"
-                            onClick={() => {
-                                setNewName(folder.name);
-                                setIsRenameOpen(true);
-                            }}
-                        >
-                            <Pencil className="w-4 h-4 mr-2" />
-                            Rename
-                        </ContextMenuItem>
-                        <ContextMenuItem
-                            onClick={() => setIsDeleteOpen(true)}
-                            className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400 dark:hover:bg-neutral-700 dark:focus:bg-neutral-700"
-                        >
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            Delete
-                        </ContextMenuItem>
-                    </ContextMenuContent>
-                </ContextMenu>
+                </ScriptFolderContextMenu>
 
                 {/* Scripts list - shown when expanded */}
                 {isExpanded && folder.shellScripts.length > 0 && (
@@ -375,162 +207,6 @@ export default function ({
                 )}
             </div>
 
-            {/* Rename Dialog */}
-            <Dialog open={isRenameOpen} onOpenChange={setIsRenameOpen}>
-                <DialogContent className="bg-white text-black dark:bg-neutral-800 dark:text-white dark:border-neutral-700">
-                    <DialogHeader>
-                        <DialogTitle>Rename Folder</DialogTitle>
-                        <DialogDescription>Enter a new name for "{folder.name}".</DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid gap-2">
-                            <Label htmlFor="folder-name">Folder Name</Label>
-                            <Input
-                                id="folder-name"
-                                value={newName}
-                                onChange={(e) => setNewName(e.target.value)}
-                                placeholder="Folder name"
-                                autoFocus
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter" && newName.trim()) {
-                                        handleRename();
-                                    }
-                                }}
-                            />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsRenameOpen(false)}>
-                            Cancel
-                        </Button>
-                        <Button onClick={handleRename} disabled={!newName}>
-                            Rename
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {/* Delete Confirmation Dialog */}
-            <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
-                <AlertDialogContent className="bg-white text-black dark:bg-neutral-800 dark:text-white dark:border-neutral-700">
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Folder?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Are you sure you want to delete "{folder.name}"? This will also delete
-                            all scripts in this folder.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleDelete}
-                            className="bg-red-600 hover:bg-red-700"
-                        >
-                            Delete
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-
-            {/* Create Subfolder Dialog */}
-            <Dialog open={isCreateSubfolderOpen} onOpenChange={setIsCreateSubfolderOpen}>
-                <DialogContent className="bg-white text-black dark:bg-neutral-800 dark:text-white dark:border-neutral-700">
-                    <DialogHeader>
-                        <DialogTitle>Create Subfolder</DialogTitle>
-                        <DialogDescription>
-                            Create a new subfolder inside "{folder.name}".
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid gap-2">
-                            <Label htmlFor="subfolder-name">Subfolder Name</Label>
-                            <Input
-                                id="subfolder-name"
-                                value={subfolderName}
-                                onChange={(e) => setSubfolderName(e.target.value)}
-                                placeholder="Subfolder name"
-                                autoFocus
-                                onKeyDown={(e) => {
-                                    console.log("Key pressed:", e.key);
-                                    if (e.key === "Enter") {
-                                        e.preventDefault();
-                                        if (subfolderName.trim()) {
-                                            console.log("handleCreateSubfolder", subfolderName);
-                                            handleCreateSubfolder();
-                                        }
-                                    }
-                                }}
-                            />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsCreateSubfolderOpen(false)}>
-                            Cancel
-                        </Button>
-                        <Button onClick={handleCreateSubfolder} disabled={!subfolderName.trim()}>
-                            Create
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {/* Add Markdown Dialog */}
-            <AddMarkdownDialog
-                isAddMarkdownOpen={isAddMarkdownOpen}
-                setIsAddMarkdownOpen={setIsAddMarkdownOpen}
-                folder={folder}
-                markdownName={markdownName}
-                setMarkdownName={setMarkdownName}
-                markdownContent={markdownContent}
-                setMarkdownContent={setMarkdownContent}
-                handleAddMarkdown={handleAddMarkdown}
-            />
-
-            {/* Add Script Dialog */}
-            <Dialog open={isAddScriptOpen} onOpenChange={setIsAddScriptOpen}>
-                <DialogContent className="bg-white text-black dark:bg-neutral-800 dark:text-white dark:border-neutral-700 max-w-5xl">
-                    <DialogHeader>
-                        <DialogTitle>Add Script to "{folder.name}"</DialogTitle>
-                        <DialogDescription>
-                            Create a new script inside this folder.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid gap-2">
-                            <Label htmlFor="script-name">Name</Label>
-                            <Input
-                                className="bg-[rgba(0,0,0,0.05)] border-[rgba(0,0,0,0.1)] dark:bg-[rgba(255,255,255,0.05)] dark:border-[rgba(255,255,255,0.1)] dark:text-white"
-                                id="script-name"
-                                value={scriptName}
-                                onChange={(e) => setScriptName(e.target.value)}
-                                placeholder="Script name"
-                            />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="script-command">Command</Label>
-                            <Textarea
-                                id="script-command"
-                                value={scriptCommand}
-                                onChange={(e) => setScriptCommand(e.target.value)}
-                                placeholder="Command to execute"
-                                rows={18}
-                                className="font-mono text-sm bg-[rgba(0,0,0,0.05)] border-[rgba(0,0,0,0.1)] dark:bg-[rgba(255,255,255,0.05)] dark:border-[rgba(255,255,255,0.1)] dark:text-white resize-none"
-                            />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsAddScriptOpen(false)}>
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={handleAddScript}
-                            disabled={!scriptName.trim() || !scriptCommand.trim()}
-                        >
-                            Create Script
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
         </>
     );
 }

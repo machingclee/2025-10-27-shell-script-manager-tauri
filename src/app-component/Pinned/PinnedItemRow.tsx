@@ -1,23 +1,18 @@
-import { FileText, Folder, FolderInput, Loader2, Terminal, X } from "lucide-react";
-import {
-    ContextMenu,
-    ContextMenuContent,
-    ContextMenuItem,
-    ContextMenuLabel,
-    ContextMenuRadioGroup,
-    ContextMenuRadioItem,
-    ContextMenuSeparator,
-    ContextMenuSub,
-    ContextMenuSubContent,
-    ContextMenuSubTrigger,
-    ContextMenuTrigger,
-} from "@/components/ui/context-menu";
-import { useAppSelector } from "@/store/hooks";
+import type React from "react";
+import { FileText, Folder, FolderOpen, Loader2, Terminal, X } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { cn } from "@/lib/utils";
 import NameTagDisplay from "@/lib/NameTagDisplay";
-import type { PinnedItemResponse, PinnedWorkspaceDTO } from "@/store/api/pinnedItemApi";
-
-const NO_WORKSPACE = "none";
+import { ContextMenuItem } from "@/components/ui/context-menu";
+import { appStateApi } from "@/store/api/appStateApi";
+import { scriptApi } from "@/store/api/scriptApi";
+import { folderApi } from "@/store/api/folderApi";
+import { rootFolderSlice } from "@/store/slices/rootFolderSlice";
+import { HOME_TAB_ID, setActiveTab, setOpenPopover } from "@/store/slices/appSlice";
+import ScriptItem from "../ScriptsColumn/ScriptItem";
+import MarkdownItem from "../ScriptsColumn/MarkdownItem";
+import ScriptFolderContextMenu from "../ScriptsColumn/ScriptFolderContextMenu";
+import type { PinnedItemResponse } from "@/store/api/pinnedItemApi";
 
 /** Compact [tag] badge for the muted subtitle line. */
 const SUBTITLE_BADGE_CLASS =
@@ -42,24 +37,116 @@ function PinnedItemIcon({ item }: { item: PinnedItemResponse }) {
 }
 
 /**
+ * "Go to root folder" entry for pinned rows, matching the one on a script
+ * execution history row. It also leaves the popover and switches to Home, where
+ * the folder tree lives.
+ */
+function PinnedGoToRootFolderItem({ rootFolderId }: { rootFolderId: number | null }) {
+    const dispatch = useAppDispatch();
+    const [updateAppState] = appStateApi.endpoints.updateAppState.useMutation();
+    const { data: appState } = appStateApi.endpoints.getAppState.useQueryState();
+
+    return (
+        <ContextMenuItem
+            onClick={() => {
+                if (rootFolderId == null) return;
+                dispatch(rootFolderSlice.actions.setSelectedRootFolderId(rootFolderId));
+                if (appState) {
+                    updateAppState({ ...appState, lastOpenedFolderId: rootFolderId });
+                }
+                dispatch(setActiveTab(HOME_TAB_ID));
+                dispatch(setOpenPopover(null));
+            }}
+            disabled={rootFolderId == null}
+            className="cursor-pointer hover:bg-gray-100 dark:hover:bg-neutral-700"
+        >
+            <FolderOpen className="w-4 h-4 mr-2" />
+            Go to root folder
+        </ContextMenuItem>
+    );
+}
+
+/**
+ * A pinned script gets the same context menu as its card in the main app.
+ * The card component owns the menu and its dialogs; the pinned row is only the
+ * trigger. Delete, Duplicate and Pin are omitted. Until the full script has
+ * loaded the plain row is shown.
+ *
+ * The script comes from `getScriptById`, whose response must embed
+ * `assignedTags`: the "Tag Assignment" dialog starts from that list, so a
+ * detail without tags would open with every tag unchecked and never remove one.
+ */
+function PinnedScriptMenu({ item, row }: { item: PinnedItemResponse; row: React.ReactElement }) {
+    const scriptId = item.script!.id;
+    const { data: script } = scriptApi.endpoints.getScriptById.useQuery(scriptId);
+    if (!script) return row;
+    const parentFolderId = item.script!.parentFolderId ?? 0;
+    const goToRootFolder = (
+        <PinnedGoToRootFolderItem rootFolderId={item.script!.rootFolderId} />
+    );
+    if (script.isMarkdown) {
+        return (
+            <MarkdownItem
+                script={script}
+                parentFolderId={parentFolderId}
+                triggerOverride={row}
+                extraMenuItems={goToRootFolder}
+                hideDelete
+                hideDuplicate
+                hidePin
+            />
+        );
+    }
+    return (
+        <ScriptItem
+            script={script}
+            parentFolderId={parentFolderId}
+            triggerOverride={row}
+            extraMenuItems={goToRootFolder}
+            hideDelete
+            hideDuplicate
+            hidePin
+        />
+    );
+}
+
+/**
+ * A pinned folder gets the same context menu as the script folder it points at,
+ * without Delete or Pin. Until the folder has loaded the plain row is shown.
+ */
+function PinnedFolderMenu({ item, row }: { item: PinnedItemResponse; row: React.ReactElement }) {
+    const folderId = item.folder!.id;
+    const { data: folder } = folderApi.endpoints.getFolderById.useQuery(folderId);
+    if (!folder) return row;
+    return (
+        <ScriptFolderContextMenu
+            folder={folder}
+            extraMenuItems={
+                <PinnedGoToRootFolderItem rootFolderId={item.folder!.rootFolderId} />
+            }
+            hideDelete
+            hidePin
+        >
+            {row}
+        </ScriptFolderContextMenu>
+    );
+}
+
+/**
  * One popover row.
  *
  * The click / drag behaviour lives on the sortable wrapper; this component owns
- * the markup, the hover unpin button and the right-click "Organize" submenu that
- * adds or removes the pin from a pinned folder (the membership is many-to-many).
+ * the markup and the hover unpin button. The right-click menu is the same one
+ * the source script or folder uses, without Delete, Duplicate or Pin.
  */
 export default function PinnedItemRow({
     item,
-    workspaces = [],
     onUnpin,
-    onSetWorkspace,
     overlay = false,
     className,
 }: {
     item: PinnedItemResponse;
-    workspaces?: PinnedWorkspaceDTO[];
     onUnpin?: (item: PinnedItemResponse) => void;
-    onSetWorkspace?: (item: PinnedItemResponse, workspaceId: number | null) => void;
     overlay?: boolean;
     className?: string;
 }) {
@@ -68,13 +155,6 @@ export default function PinnedItemRow({
         if (scriptId == null) return false;
         return (state.folder.scripts.executing?.[scriptId] ?? { loading: false }).loading;
     });
-
-    const currentWorkspaceId = item.workspace?.pinnedWorkspaceId ?? null;
-    const selectWorkspace = (value: string) => {
-        const workspaceId = value === NO_WORKSPACE ? null : Number(value);
-        if (workspaceId === currentWorkspaceId) return;
-        onSetWorkspace?.(item, workspaceId);
-    };
 
     const row = (
         <div
@@ -120,58 +200,7 @@ export default function PinnedItemRow({
     );
 
     if (overlay) return row;
-
-    return (
-        <ContextMenu>
-            <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
-            <ContextMenuContent className="w-56 bg-white dark:border-neutral-700 dark:bg-neutral-800">
-                <ContextMenuLabel className="truncate text-xs text-gray-500 dark:text-neutral-400">
-                    {pinnedItemName(item)}
-                </ContextMenuLabel>
-                <ContextMenuSeparator className="dark:bg-neutral-700" />
-                {workspaces.length > 0 && (
-                    <ContextMenuSub>
-                        <ContextMenuSubTrigger className="cursor-pointer dark:text-neutral-200 dark:focus:bg-neutral-700">
-                            <FolderInput className="mr-2 h-4 w-4" />
-                            Move to folder
-                        </ContextMenuSubTrigger>
-                        <ContextMenuSubContent className="w-48 bg-white dark:border-neutral-700 dark:bg-neutral-800">
-                            <ContextMenuRadioGroup
-                                value={
-                                    currentWorkspaceId == null
-                                        ? NO_WORKSPACE
-                                        : String(currentWorkspaceId)
-                                }
-                                onValueChange={selectWorkspace}
-                            >
-                                <ContextMenuRadioItem
-                                    value={NO_WORKSPACE}
-                                    className="cursor-pointer dark:text-neutral-200 dark:focus:bg-neutral-700"
-                                >
-                                    Unfiled
-                                </ContextMenuRadioItem>
-                                {workspaces.map((workspace) => (
-                                    <ContextMenuRadioItem
-                                        key={workspace.id}
-                                        value={String(workspace.id)}
-                                        className="cursor-pointer dark:text-neutral-200 dark:focus:bg-neutral-700"
-                                    >
-                                        <span className="truncate">{workspace.name}</span>
-                                    </ContextMenuRadioItem>
-                                ))}
-                            </ContextMenuRadioGroup>
-                        </ContextMenuSubContent>
-                    </ContextMenuSub>
-                )}
-                <ContextMenuSeparator className="dark:bg-neutral-700" />
-                <ContextMenuItem
-                    onClick={() => onUnpin?.(item)}
-                    className="cursor-pointer text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:bg-neutral-700 dark:focus:text-red-400"
-                >
-                    <X className="mr-2 h-4 w-4" />
-                    Unpin
-                </ContextMenuItem>
-            </ContextMenuContent>
-        </ContextMenu>
-    );
+    if (item.folder) return <PinnedFolderMenu item={item} row={row} />;
+    if (item.script) return <PinnedScriptMenu item={item} row={row} />;
+    return row;
 }

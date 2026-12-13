@@ -31,12 +31,13 @@ export const tagApi = baseApi.injectEndpoints({
         updateTag: builder.mutation<TagDTO, TagDTO>({
             query: (tag) => ({ url: `/tags/${tag.id}`, method: "PUT", body: tag }),
             // FolderContent feeds the middle-column script list (and drafts).
-            // SearchResults feeds the right-column search panel. Both embed tag names.
-            invalidatesTags: ["Tag", "FolderContent", "SearchResults", "ScriptHistory"],
+            // SearchResults feeds the right-column search panel. Script feeds the
+            // per-script detail used by the pinned popover. All embed tag names.
+            invalidatesTags: ["Tag", "FolderContent", "SearchResults", "ScriptHistory", "Script"],
         }),
         deleteTag: builder.mutation<void, number>({
             query: (id) => ({ url: `/tags/${id}`, method: "DELETE" }),
-            invalidatesTags: ["Tag", "FolderContent", "SearchResults", "ScriptHistory"],
+            invalidatesTags: ["Tag", "FolderContent", "SearchResults", "ScriptHistory", "Script"],
         }),
         getAllTagFolders: builder.query<TagFolderDTO[], void>({
             query: () => ({ url: "/tag-folders", method: "GET" }),

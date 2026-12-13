@@ -57,6 +57,11 @@ export default function MarkdownItem({
     parentFolderPath = "",
     liteVersionDisplay,
     variant = "default",
+    triggerOverride,
+    extraMenuItems,
+    hideDelete = false,
+    hideDuplicate = false,
+    hidePin = false,
 }: {
     script: ShellScriptDTO;
     parentFolderId: number;
@@ -64,6 +69,16 @@ export default function MarkdownItem({
     readOnly?: boolean;
     liteVersionDisplay?: React.ReactNode;
     variant?: ScriptItemVariant;
+    /** Replaces the card as the context-menu trigger (e.g. the pinned popover row). */
+    triggerOverride?: React.ReactElement;
+    /** Extra entries shown at the top of the default context menu, followed by a separator. */
+    extraMenuItems?: React.ReactNode;
+    /** Omit the Delete entry (pinned rows). */
+    hideDelete?: boolean;
+    /** Omit the Duplicate entry (pinned and history rows). */
+    hideDuplicate?: boolean;
+    /** Omit the Pin entry (pinned and history rows). */
+    hidePin?: boolean;
 }) {
     const isSearch = variant === "search";
     const isHistory = variant === "history";
@@ -136,6 +151,7 @@ export default function MarkdownItem({
         <>
             <ContextMenu>
                 <ContextMenuTrigger asChild>
+                    {triggerOverride ?? (
                     <div
                         className={`rounded-md border transition-colors cursor-pointer ${
                             isHistory || isSearch ? "" : "pt-4"
@@ -228,6 +244,7 @@ export default function MarkdownItem({
                             ></Box>
                         )}
                     </div>
+                    )}
                 </ContextMenuTrigger>
                 {isSearch ? (
                     <ContextMenuContent className="dark:bg-neutral-800 dark:border-neutral-700">
@@ -253,7 +270,7 @@ export default function MarkdownItem({
                                     scriptId={script.id}
                                     assignedTags={script.assignedTags}
                                 />
-                                <PinContextMenuItem kind="script" targetId={script.id} />
+                                {!hidePin && <PinContextMenuItem kind="script" targetId={script.id} />}
                             </>
                         )}
                     </ContextMenuContent>
@@ -280,12 +297,18 @@ export default function MarkdownItem({
                                     scriptId={script.id}
                                     assignedTags={script.assignedTags}
                                 />
-                                <PinContextMenuItem kind="script" targetId={script.id} />
+                                {!hidePin && <PinContextMenuItem kind="script" targetId={script.id} />}
                             </>
                         )}
                     </ContextMenuContent>
                 ) : (
                     <ContextMenuContent className="dark:bg-neutral-800 dark:border-neutral-700">
+                        {extraMenuItems && (
+                            <>
+                                {extraMenuItems}
+                                <ContextMenuSeparator className="dark:bg-neutral-700" />
+                            </>
+                        )}
                         <ContextMenuItem
                             onClick={handleViewClick}
                             className="dark:text-neutral-200 dark:focus:bg-neutral-700 cursor-pointer pr-4"
@@ -303,16 +326,18 @@ export default function MarkdownItem({
                             <Pencil className="w-4 h-4 mr-2" />
                             Rename
                         </ContextMenuItem>
-                        <ContextMenuItem
-                            onClick={() => {
-                                if (!script.id) return;
-                                duplicateScript({ scriptId: script.id });
-                            }}
-                            className="dark:text-neutral-200 dark:focus:bg-neutral-700 cursor-pointer pr-4"
-                        >
-                            <Copy className="w-4 h-4 mr-2" />
-                            Duplicate
-                        </ContextMenuItem>
+                        {!hideDuplicate && (
+                            <ContextMenuItem
+                                onClick={() => {
+                                    if (!script.id) return;
+                                    duplicateScript({ scriptId: script.id });
+                                }}
+                                className="dark:text-neutral-200 dark:focus:bg-neutral-700 cursor-pointer pr-4"
+                            >
+                                <Copy className="w-4 h-4 mr-2" />
+                                Duplicate
+                            </ContextMenuItem>
+                        )}
                         {script.id != null && (
                             <>
                                 <ContextMenuSeparator className="dark:bg-neutral-700" />
@@ -327,7 +352,7 @@ export default function MarkdownItem({
                                     scriptId={script.id}
                                     assignedTags={script.assignedTags}
                                 />
-                                <PinContextMenuItem kind="script" targetId={script.id} />
+                                {!hidePin && <PinContextMenuItem kind="script" targetId={script.id} />}
                             </>
                         )}
                         <ContextMenuSeparator className="dark:bg-neutral-700" />
@@ -339,14 +364,18 @@ export default function MarkdownItem({
                             <Link className="w-4 h-4 mr-2" />
                             Copy as Markdown Reference
                         </ContextMenuItem>
-                        <ContextMenuSeparator className="dark:bg-neutral-700" />
-                        <ContextMenuItem
-                            onClick={handleDelete}
-                            className="text-red-600 dark:text-red-400 dark:focus:bg-neutral-700 cursor-pointer"
-                        >
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            Delete
-                        </ContextMenuItem>
+                        {!hideDelete && (
+                            <>
+                                <ContextMenuSeparator className="dark:bg-neutral-700" />
+                                <ContextMenuItem
+                                    onClick={handleDelete}
+                                    className="text-red-600 dark:text-red-400 dark:focus:bg-neutral-700 cursor-pointer"
+                                >
+                                    <Trash2 className="w-4 h-4 mr-2" />
+                                    Delete
+                                </ContextMenuItem>
+                            </>
+                        )}
                     </ContextMenuContent>
                 )}
             </ContextMenu>

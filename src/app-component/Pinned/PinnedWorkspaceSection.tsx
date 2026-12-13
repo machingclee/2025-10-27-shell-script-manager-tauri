@@ -29,24 +29,20 @@ export default function PinnedWorkspaceSection({
     index,
     total,
     items,
-    workspaces,
     dragging,
     suppressClickRef,
     onActivate,
     onUnpin,
-    onSetWorkspace,
 }: {
     workspace: PinnedWorkspaceDTO;
     index: number;
     total: number;
     items: PinnedItemResponse[];
-    workspaces: PinnedWorkspaceDTO[];
     /** True while any pin is being dragged. */
     dragging: boolean;
     suppressClickRef: React.MutableRefObject<boolean>;
     onActivate: (item: PinnedItemResponse) => void;
     onUnpin: (item: PinnedItemResponse) => void;
-    onSetWorkspace: (item: PinnedItemResponse, workspaceId: number | null) => void;
 }) {
     const [updatePinnedWorkspace] = pinnedItemApi.endpoints.updatePinnedWorkspace.useMutation();
     const [deletePinnedWorkspace] = pinnedItemApi.endpoints.deletePinnedWorkspace.useMutation();
@@ -273,13 +269,11 @@ export default function PinnedWorkspaceSection({
                         <PinnedItemsSortableList
                             scope={workspace.id}
                             items={items}
-                            workspaces={workspaces}
                             isDragging={dragging}
                             suppressClickRef={suppressClickRef}
                             onActivate={onActivate}
                             onUnpin={onUnpin}
-                            onSetWorkspace={onSetWorkspace}
-                            emptyHint="Empty — right-click a pin → Organize"
+                            emptyHint="Empty — drag a pin here"
                             draggingHint="Drop here to add"
                         />
                     </div>

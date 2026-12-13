@@ -1,8 +1,22 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { defaultAnimateLayoutChanges, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { PinnedItemResponse, PinnedWorkspaceDTO } from "@/store/api/pinnedItemApi";
+import type { PinnedItemResponse } from "@/store/api/pinnedItemApi";
 import PinnedItemRow from "./PinnedItemRow";
+
+/**
+ * Menus/dialogs opened from a row are portaled to <body>, but React still
+ * bubbles their events through this draggable row. Ignoring presses that start
+ * inside them keeps typing (e.g. a space in a rename input) and text selection
+ * from starting a row drag.
+ */
+function isInsidePortaledOverlay(target: EventTarget | null): boolean {
+    return (
+        target instanceof Element &&
+        target.closest("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']") !=
+            null
+    );
+}
 
 /**
  * A pinned row that is draggable by its whole surface (no GripVertical handle).
@@ -18,21 +32,26 @@ import PinnedItemRow from "./PinnedItemRow";
 export default function SortablePinnedItemRow({
     item,
     scope,
-    workspaces,
     onActivate,
     onUnpin,
-    onSetWorkspace,
     suppressClickRef,
 }: {
     item: PinnedItemResponse;
     scope: number | null;
-    workspaces: PinnedWorkspaceDTO[];
     onActivate: (item: PinnedItemResponse) => void;
     onUnpin: (item: PinnedItemResponse) => void;
-    onSetWorkspace: (item: PinnedItemResponse, workspaceId: number | null) => void;
     suppressClickRef: React.MutableRefObject<boolean>;
 }) {
-    const { attributes, listeners, setNodeRef, transform, transition, isDragging, isSorting } = useSortable({
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        setActivatorNodeRef,
+        transform,
+        transition,
+        isDragging,
+        isSorting,
+    } = useSortable({
         id: item.id,
         data: { type: "pinned-item", item, scope },
         animateLayoutChanges: (args) => {
@@ -42,6 +61,30 @@ export default function SortablePinnedItemRow({
             return defaultAnimateLayoutChanges(args);
         },
     });
+
+    // Same node for both refs: the whole row is the drag activator, so keyboard
+    // drags only start when the row itself (not a portaled dialog input) is focused.
+    const setRefs = useCallback(
+        (node: HTMLDivElement | null) => {
+            setNodeRef(node);
+            setActivatorNodeRef(node);
+        },
+        [setNodeRef, setActivatorNodeRef]
+    );
+
+    const rowListeners = listeners
+        ? {
+              ...listeners,
+              onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
+                  if (isInsidePortaledOverlay(event.target)) return;
+                  listeners.onPointerDown?.(event);
+              },
+              onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+                  if (isInsidePortaledOverlay(event.target)) return;
+                  listeners.onKeyDown?.(event);
+              },
+          }
+        : undefined;
 
     const style: React.CSSProperties = {
         transform: CSS.Transform.toString(transform),
@@ -53,12 +96,14 @@ export default function SortablePinnedItemRow({
 
     return (
         <div
-            ref={setNodeRef}
+            ref={setRefs}
             style={style}
             {...attributes}
-            {...listeners}
+            {...rowListeners}
             className="relative w-full cursor-grab active:cursor-grabbing"
-            onDoubleClick={() => {
+            onDoubleClick={(event) => {
+                // Menus/dialogs are portaled children of this row in the React tree.
+                if (isInsidePortaledOverlay(event.target)) return;
                 // A drag ends with a click that dnd-kit swallows; ignore a double
                 // click that arrives right after one.
                 if (suppressClickRef.current) return;
@@ -66,12 +111,7 @@ export default function SortablePinnedItemRow({
             }}
         >
             <div className="w-full">
-                <PinnedItemRow
-                    item={item}
-                    workspaces={workspaces}
-                    onUnpin={onUnpin}
-                    onSetWorkspace={onSetWorkspace}
-                />
+                <PinnedItemRow item={item} onUnpin={onUnpin} />
             </div>
         </div>
     );

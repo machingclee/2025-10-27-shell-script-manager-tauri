@@ -54,10 +54,7 @@ import AssignedTagBadge from "@/lib/AssignedTagBadge";
 import AssignTagDialog from "./AssignTagDialog";
 import ScriptTagClipboardItems from "./ScriptTagClipboardItems";
 import PinContextMenuItem from "../Pinned/PinContextMenuItem";
-import {
-    deleteScriptResolvingPins,
-    useScriptPinWarning,
-} from "../Pinned/deletePinnedScript";
+import { deleteScriptResolvingPins, useScriptPinWarning } from "../Pinned/deletePinnedScript";
 import DeleteConfirmMessage, { QuotedScriptMessage } from "../Pinned/DeleteConfirmMessage";
 import type { ScriptItemVariant } from "./GenericScriptItem";
 
@@ -67,12 +64,27 @@ export default function ScriptItem({
     liteVersionDisplay,
     parentFolderPath = "",
     variant = "default",
+    triggerOverride,
+    extraMenuItems,
+    hideDelete = false,
+    hideDuplicate = false,
+    hidePin = false,
 }: {
     script: ShellScriptDTO;
     parentFolderId: number;
     liteVersionDisplay?: React.ReactNode;
     parentFolderPath?: string;
     variant?: ScriptItemVariant;
+    /** Replaces the card as the context-menu trigger (e.g. the pinned popover row). */
+    triggerOverride?: React.ReactElement;
+    /** Extra entries shown at the top of the context menu, followed by a separator. */
+    extraMenuItems?: React.ReactNode;
+    /** Omit the Delete entry (pinned rows). */
+    hideDelete?: boolean;
+    /** Omit the Duplicate entry (pinned and history rows). */
+    hideDuplicate?: boolean;
+    /** Omit the Pin entry (pinned and history rows). */
+    hidePin?: boolean;
 }) {
     const isSearch = variant === "search";
     const isHistory = variant === "history";
@@ -340,7 +352,19 @@ export default function ScriptItem({
                 </div>
             )}
             {liteVersionDisplay && liteVersionDisplay}
-            {/* Dialogs outside the main div */}
+        </div>
+    );
+
+    const dialogs = (
+        // Portaled dialogs bubble React events to the trigger (e.g. a draggable pinned row).
+        <div
+            style={{ display: "contents" }}
+            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+        >
             <AlertDialog
                 open={isDeleteOpen}
                 onOpenChange={(open) => {
@@ -457,7 +481,7 @@ export default function ScriptItem({
         return (
             <>
                 <ContextMenu>
-                    <ContextMenuTrigger asChild>{scriptCard}</ContextMenuTrigger>
+                    <ContextMenuTrigger asChild>{triggerOverride ?? scriptCard}</ContextMenuTrigger>
                     <ContextMenuContent className="bg-white dark:bg-neutral-800 dark:text-white dark:border-neutral-700">
                         <ContextMenuItem
                             onClick={handleGoToRootFolder}
@@ -481,11 +505,14 @@ export default function ScriptItem({
                                     scriptId={script.id}
                                     assignedTags={script.assignedTags}
                                 />
-                                <PinContextMenuItem kind="script" targetId={script.id} />
+                                {!hidePin && (
+                                    <PinContextMenuItem kind="script" targetId={script.id} />
+                                )}
                             </>
                         )}
                     </ContextMenuContent>
                 </ContextMenu>
+                {dialogs}
                 {script.id != null && (
                     <AssignTagDialog
                         open={isAssignTagOpen}
@@ -502,8 +529,14 @@ export default function ScriptItem({
     return (
         <>
             <ContextMenu>
-                <ContextMenuTrigger asChild>{scriptCard}</ContextMenuTrigger>
+                <ContextMenuTrigger asChild>{triggerOverride ?? scriptCard}</ContextMenuTrigger>
                 <ContextMenuContent className="bg-white dark:bg-neutral-800 dark:text-white dark:border-neutral-700">
+                    {extraMenuItems && (
+                        <>
+                            {extraMenuItems}
+                            <ContextMenuSeparator className="dark:bg-neutral-700" />
+                        </>
+                    )}
                     <ContextMenuItem
                         onClick={handleExecuteClick}
                         className="cursor-pointer hover:bg-gray-100 dark:hover:bg-neutral-700"
@@ -522,7 +555,7 @@ export default function ScriptItem({
                         </ContextMenuItem>
                     )}
 
-                    {!isHistory && (
+                    {!isHistory && !hideDuplicate && (
                         <ContextMenuItem
                             onClick={handleDuplicate}
                             className="cursor-pointer hover:bg-gray-100 dark:hover:bg-neutral-700"
@@ -545,7 +578,9 @@ export default function ScriptItem({
                                 scriptId={script.id}
                                 assignedTags={script.assignedTags}
                             />
-                            <PinContextMenuItem kind="script" targetId={script.id} />
+                            {!hidePin && (
+                                <PinContextMenuItem kind="script" targetId={script.id} />
+                            )}
                         </>
                     )}
 
@@ -563,18 +598,23 @@ export default function ScriptItem({
                                 <Link className="w-4 h-4 mr-2" />
                                 Copy as Markdown Reference
                             </ContextMenuItem>
-                            <ContextMenuSeparator className="dark:bg-neutral-700" />
-                            <ContextMenuItem
-                                onClick={handleDeleteClick}
-                                className="cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400"
-                            >
-                                <Trash className="w-4 h-4 mr-2" />
-                                Delete
-                            </ContextMenuItem>
+                            {!hideDelete && (
+                                <>
+                                    <ContextMenuSeparator className="dark:bg-neutral-700" />
+                                    <ContextMenuItem
+                                        onClick={handleDeleteClick}
+                                        className="cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400"
+                                    >
+                                        <Trash className="w-4 h-4 mr-2" />
+                                        Delete
+                                    </ContextMenuItem>
+                                </>
+                            )}
                         </>
                     )}
                 </ContextMenuContent>
             </ContextMenu>
+            {dialogs}
             {script.id != null && (
                 <AssignTagDialog
                     open={isAssignTagOpen}

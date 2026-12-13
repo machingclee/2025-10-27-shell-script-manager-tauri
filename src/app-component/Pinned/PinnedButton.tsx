@@ -94,21 +94,17 @@ function clonePin(pin: PinnedItemResponse): PinnedItemResponse {
 function PinnedUnfiledZone({
     hasGroups,
     items,
-    workspaces,
     isDragging,
     suppressClickRef,
     onActivate,
     onUnpin,
-    onSetWorkspace,
 }: {
     hasGroups: boolean;
     items: PinnedItemResponse[];
-    workspaces: PinnedWorkspaceDTO[];
     isDragging: boolean;
     suppressClickRef: React.MutableRefObject<boolean>;
     onActivate: (item: PinnedItemResponse) => void;
     onUnpin: (item: PinnedItemResponse) => void;
-    onSetWorkspace: (item: PinnedItemResponse, workspaceId: number | null) => void;
 }) {
     const { setNodeRef, isOver } = useDroppable({
         id: pinnedScopeDroppableId(null),
@@ -133,12 +129,10 @@ function PinnedUnfiledZone({
             <PinnedItemsSortableList
                 scope={null}
                 items={items}
-                workspaces={workspaces}
                 isDragging={isDragging}
                 suppressClickRef={suppressClickRef}
                 onActivate={onActivate}
                 onUnpin={onUnpin}
-                onSetWorkspace={onSetWorkspace}
                 emptyHint={hasGroups ? "No unfiled pins" : undefined}
                 draggingHint="Drop here to unfile"
             />
@@ -187,7 +181,6 @@ export default function PinnedButton() {
     const [movePinnedItem] = pinnedItemApi.endpoints.movePinnedItem.useMutation();
     const [reorderPinnedWorkspaces] = pinnedItemApi.endpoints.reorderPinnedWorkspaces.useMutation();
     const [unpinItem] = pinnedItemApi.endpoints.unpinItem.useMutation();
-    const [setPinnedItemWorkspace] = pinnedItemApi.endpoints.setPinnedItemWorkspace.useMutation();
     const { activate } = usePinnedItemActions();
 
     const sensors = useSensors(
@@ -392,13 +385,6 @@ export default function PinnedButton() {
         });
     };
 
-    const handleSetWorkspace = (item: PinnedItemResponse, workspaceId: number | null) => {
-        setPinnedItemWorkspace({
-            pinnedItemId: item.id,
-            pinnedWorkspaceId: workspaceId,
-        }).then(reportPlacementError);
-    };
-
     useLayoutEffect(() => {
         if (!open) return;
         function place() {
@@ -429,7 +415,17 @@ export default function PinnedButton() {
 
     useEffect(() => {
         if (!open) return;
+        // Radix dismisses a context menu on pointerdown, before this mousedown
+        // fires, so remember whether a menu was open when the press began.
+        let menuOpenOnPress = false;
+        function onPress() {
+            menuOpenOnPress = !!document.querySelector("[role='menu']");
+        }
         function onPointerDown(event: MouseEvent) {
+            if (menuOpenOnPress) {
+                menuOpenOnPress = false;
+                return;
+            }
             const target = event.target as HTMLElement;
             if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return;
             if (
@@ -448,8 +444,12 @@ export default function PinnedButton() {
             }
             dispatch(setOpenPopover(null));
         }
+        document.addEventListener("pointerdown", onPress, true);
         document.addEventListener("mousedown", onPointerDown, true);
-        return () => document.removeEventListener("mousedown", onPointerDown, true);
+        return () => {
+            document.removeEventListener("pointerdown", onPress, true);
+            document.removeEventListener("mousedown", onPointerDown, true);
+        };
     }, [open, dispatch]);
 
     const commitCreateFolder = () => {
@@ -588,12 +588,10 @@ export default function PinnedButton() {
                                             <PinnedUnfiledZone
                                                 hasGroups={hasGroups}
                                                 items={unfiledItems}
-                                                workspaces={pinnedWorkspaces}
                                                 isDragging={isDragging}
                                                 suppressClickRef={suppressClickRef}
                                                 onActivate={activate}
                                                 onUnpin={handleUnpin}
-                                                onSetWorkspace={handleSetWorkspace}
                                             />
                                         )}
 
@@ -610,12 +608,10 @@ export default function PinnedButton() {
                                                     index={index}
                                                     total={pinnedWorkspaces.length}
                                                     items={itemsOf(workspace.id)}
-                                                    workspaces={pinnedWorkspaces}
                                                     dragging={isDragging}
                                                     suppressClickRef={suppressClickRef}
                                                     onActivate={activate}
                                                     onUnpin={handleUnpin}
-                                                    onSetWorkspace={handleSetWorkspace}
                                                 />
                                             ))}
                                         </SortableContext>

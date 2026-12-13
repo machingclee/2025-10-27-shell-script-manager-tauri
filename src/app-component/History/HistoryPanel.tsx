@@ -28,6 +28,8 @@ export default function HistoryPanel() {
                         <div key={item.history.id}>
                             <SearchResultItem
                                 script={item.shellScript}
+                                fullScript={item.shellScript}
+                                hideDuplicate
                                 rootFolderId={item.rootFolderId}
                                 parentFolderPath={item.parentFolderPath}
                                 pins={item.pins ?? []}

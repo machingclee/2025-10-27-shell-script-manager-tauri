@@ -42,7 +42,7 @@ class ScriptController(
     fun getScriptById(
         @Parameter(description = "Script ID", required = true)
         @PathVariable id: Int
-    ): ApiResponse<ShellScriptDTO> {
+    ): ApiResponse<ShellScriptResponse> {
         val query = GetScriptByIdQuery(scriptId = id)
         val script = queryBus.send(query)
         return ApiResponse(script)
