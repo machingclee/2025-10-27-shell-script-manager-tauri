@@ -1,0 +1,2248 @@
+{
+  "formatVersion": 1,
+  "app": "drawdb-local",
+  "diagramId": "a9e89299-5d0b-43f3-84e5-8bbe9dcf5e54",
+  "database": "postgresql",
+  "name": "shell-script-manager",
+  "gistId": "",
+  "loadedFromGistId": "",
+  "lastModified": "2026-12-12T17:22:32.060Z",
+  "tables": [
+    {
+      "id": "t1",
+      "name": "workspace",
+      "x": 792,
+      "y": 624,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t1.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t1.f2",
+          "name": "name",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t1.f3",
+          "name": "ordering",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t1.f4",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t1.f5",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        }
+      ],
+      "comment": "",
+      "note": "Top-level container organizing root script folders and tracking workspace lifecycle status.",
+      "indices": [
+        {
+          "name": "workspace_id_idx",
+          "unique": false,
+          "fields": [
+            "id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area1"
+    },
+    {
+      "id": "t2",
+      "name": "workspace_status",
+      "x": 1248,
+      "y": 984,
+      "width": 227,
+      "fields": [
+        {
+          "id": "t2.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t2.f2",
+          "name": "name",
+          "type": "VARCHAR",
+          "default": "ACTIVE",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255,
+          "note": "Allowed values: `ACTIVE` | `ARCHIVED`."
+        }
+      ],
+      "comment": "",
+      "note": "Workspace status catalog (`ACTIVE` | `ARCHIVED`).",
+      "indices": [],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area1"
+    },
+    {
+      "id": "t3",
+      "name": "rel_workspace_workspacestatus",
+      "x": 336,
+      "y": 936,
+      "width": 356,
+      "fields": [
+        {
+          "id": "t3.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t3.f2",
+          "name": "workspace_status_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t3.f3",
+          "name": "workspace_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        }
+      ],
+      "comment": "",
+      "note": "Join table associating a workspace with its workspace status record.",
+      "indices": [],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area1"
+    },
+    {
+      "id": "t4",
+      "name": "scripts_folder",
+      "x": 776,
+      "y": 128,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t4.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t4.f2",
+          "name": "system_level",
+          "type": "VARCHAR",
+          "default": "USER",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255,
+          "note": "Allowed values: `SYSTEM` | `USER`."
+        },
+        {
+          "id": "t4.f3",
+          "name": "name",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t4.f4",
+          "name": "ordering",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t4.f5",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t4.f6",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        }
+      ],
+      "comment": "",
+      "note": "Ordered folder holding shell scripts and nested subfolders. `system_level` distinguishes `SYSTEM` (e.g. Drafts) from `USER` folders.",
+      "indices": [
+        {
+          "name": "scripts_folder_id_idx",
+          "unique": false,
+          "fields": [
+            "id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area1"
+    },
+    {
+      "id": "t5",
+      "name": "rel_workspace_folder",
+      "x": 329,
+      "y": 596,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t5.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t5.f2",
+          "name": "workspace_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t5.f3",
+          "name": "folder_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t5.f4",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t5.f5",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        }
+      ],
+      "comment": "",
+      "note": "Join table linking a workspace to its top-level script folders.",
+      "indices": [
+        {
+          "name": "rel_workspace_folder_workspace_id_folder_id_key",
+          "unique": true,
+          "fields": [
+            "workspace_id",
+            "folder_id"
+          ]
+        },
+        {
+          "name": "rel_workspace_folder_workspace_id_idx",
+          "unique": false,
+          "fields": [
+            "workspace_id"
+          ]
+        },
+        {
+          "name": "rel_workspace_folder_folder_id_idx",
+          "unique": false,
+          "fields": [
+            "folder_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area1"
+    },
+    {
+      "id": "t6",
+      "name": "rel_folder_folder",
+      "x": 1169,
+      "y": -308,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t6.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t6.f2",
+          "name": "parent_folder_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t6.f3",
+          "name": "child_folder_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t6.f4",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t6.f5",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        }
+      ],
+      "comment": "",
+      "note": "Join table defining parent-to-child nesting between script folders.",
+      "indices": [
+        {
+          "name": "rel_folder_folder_parent_folder_id_child_folder_id_key",
+          "unique": true,
+          "fields": [
+            "parent_folder_id",
+            "child_folder_id"
+          ]
+        },
+        {
+          "name": "rel_folder_folder_parent_folder_id_idx",
+          "unique": false,
+          "fields": [
+            "parent_folder_id"
+          ]
+        },
+        {
+          "name": "rel_folder_folder_child_folder_id_idx",
+          "unique": false,
+          "fields": [
+            "child_folder_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area1"
+    },
+    {
+      "id": "t7",
+      "name": "shell_script",
+      "x": 744,
+      "y": 1584,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t7.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t7.f2",
+          "name": "is_editing",
+          "type": "BOOLEAN",
+          "default": "false",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t7.f3",
+          "name": "is_markdown",
+          "type": "BOOLEAN",
+          "default": "false",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t7.f4",
+          "name": "name",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t7.f5",
+          "name": "command",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 1000000
+        },
+        {
+          "id": "t7.f6",
+          "name": "ordering",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t7.f7",
+          "name": "locked",
+          "type": "BOOLEAN",
+          "default": "true",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t7.f8",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t7.f9",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t7.f10",
+          "name": "show_shell",
+          "type": "BOOLEAN",
+          "default": "false",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        }
+      ],
+      "comment": "",
+      "note": "Saved shell command or markdown note stored inside a scripts folder, with lock, edit, and terminal display flags.",
+      "indices": [
+        {
+          "name": "shell_script_id_idx",
+          "unique": false,
+          "fields": [
+            "id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area2"
+    },
+    {
+      "id": "t8",
+      "name": "rel_scriptsfolder_shellscript",
+      "x": 192,
+      "y": 1944,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t8.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t8.f2",
+          "name": "scripts_folder_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t8.f3",
+          "name": "shell_script_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t8.f4",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t8.f5",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        }
+      ],
+      "comment": "",
+      "note": "Join table attaching a shell script to its containing scripts folder.",
+      "indices": [
+        {
+          "name": "rel_scriptsfolder_shellscript_shell_script_id_scripts_folde_key",
+          "unique": true,
+          "fields": [
+            "shell_script_id",
+            "scripts_folder_id"
+          ]
+        },
+        {
+          "name": "rel_scriptsfolder_shellscript_scripts_folder_id_idx",
+          "unique": false,
+          "fields": [
+            "scripts_folder_id"
+          ]
+        },
+        {
+          "name": "rel_scriptsfolder_shellscript_shell_script_id_idx",
+          "unique": false,
+          "fields": [
+            "shell_script_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area2"
+    },
+    {
+      "id": "t9",
+      "name": "historical_shell_script",
+      "x": 720,
+      "y": 2208,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t9.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t9.f2",
+          "name": "shell_script_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t9.f3",
+          "name": "execution_time",
+          "type": "DOUBLE PRECISION",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t9.f4",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t9.f5",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        }
+      ],
+      "comment": "",
+      "note": "Execution history entry for a shell script. `shell_script_id` references `shell_script.id` at the application level (indexed, without a database FK constraint).",
+      "indices": [
+        {
+          "name": "historical_shell_script_shell_script_id_idx",
+          "unique": false,
+          "fields": [
+            "shell_script_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area2"
+    },
+    {
+      "id": "t10",
+      "name": "tag_folder",
+      "x": -317,
+      "y": 1712,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t10.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t10.f2",
+          "name": "name",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t10.f3",
+          "name": "ordering",
+          "type": "INTEGER",
+          "default": "0",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        }
+      ],
+      "comment": "",
+      "note": "Ordered folder that optionally groups catalog tags.",
+      "indices": [],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area3"
+    },
+    {
+      "id": "t11",
+      "name": "tag",
+      "x": -856,
+      "y": 1661,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t11.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t11.f2",
+          "name": "name",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t11.f3",
+          "name": "name_lower",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": 255,
+          "note": "Generated column: `GENERATED ALWAYS AS (LOWER(name))` for case-insensitive uniqueness."
+        },
+        {
+          "id": "t11.f4",
+          "name": "tag_folder_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": ""
+        }
+      ],
+      "comment": "",
+      "note": "Tag catalog entry with case-insensitive uniqueness enforced by the generated column `name_lower`. Optionally grouped under a `tag_folder`.",
+      "indices": [
+        {
+          "name": "tag_tag_folder_id_idx",
+          "unique": false,
+          "fields": [
+            "tag_folder_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area3"
+    },
+    {
+      "id": "t12",
+      "name": "assigned_tag",
+      "x": -316,
+      "y": 1372,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t12.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t12.f2",
+          "name": "tag_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        }
+      ],
+      "comment": "",
+      "note": "Per-script tag assignment instance referencing a catalog `tag`. Owned by its `shell_script` via `rel_shellscript_tag`.",
+      "indices": [
+        {
+          "name": "assigned_tag_tag_id_idx",
+          "unique": false,
+          "fields": [
+            "tag_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area3"
+    },
+    {
+      "id": "t13",
+      "name": "rel_shellscript_tag",
+      "x": -856,
+      "y": 1252,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t13.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t13.f2",
+          "name": "shell_script_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t13.f3",
+          "name": "assigned_tag_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        }
+      ],
+      "comment": "",
+      "note": "Join table attaching an `assigned_tag` instance to a `shell_script`.",
+      "indices": [
+        {
+          "name": "rel_shellscript_tag_shell_script_id_assigned_tag_id_key",
+          "unique": true,
+          "fields": [
+            "shell_script_id",
+            "assigned_tag_id"
+          ]
+        },
+        {
+          "name": "rel_shellscript_tag_shell_script_id_idx",
+          "unique": false,
+          "fields": [
+            "shell_script_id"
+          ]
+        },
+        {
+          "name": "rel_shellscript_tag_assigned_tag_id_idx",
+          "unique": false,
+          "fields": [
+            "assigned_tag_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area3"
+    },
+    {
+      "id": "t14",
+      "name": "application_state",
+      "x": 1976,
+      "y": -68,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t14.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t14.f2",
+          "name": "last_opened_folder_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t14.f3",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t14.f4",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t14.f5",
+          "name": "folder_column_width",
+          "type": "DOUBLE PRECISION",
+          "default": "20",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t14.f6",
+          "name": "right_column_width",
+          "type": "DOUBLE PRECISION",
+          "default": "350",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        }
+      ],
+      "comment": "",
+      "note": "Persisted UI layout state: last opened `scripts_folder` ID (soft reference, no DB FK), folder panel width percentage, and right sidebar pixel width.",
+      "indices": [],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area4"
+    },
+    {
+      "id": "t15",
+      "name": "event",
+      "x": 2516,
+      "y": -68,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t15.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t15.f2",
+          "name": "request_id",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t15.f3",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t15.f4",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t15.f5",
+          "name": "event_type",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t15.f6",
+          "name": "event",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 1000000
+        },
+        {
+          "id": "t15.f7",
+          "name": "request_user_email",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t15.f8",
+          "name": "success",
+          "type": "BOOLEAN",
+          "default": "true",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t15.f9",
+          "name": "failure_reason",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 1000000
+        },
+        {
+          "id": "t15.f10",
+          "name": "event_order",
+          "type": "INTEGER",
+          "default": "1",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        }
+      ],
+      "comment": "",
+      "note": "Domain command and event audit log recording each request's serialized event payload, actor email, outcome, and sequence order.",
+      "indices": [],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area4"
+    },
+    {
+      "id": "t16",
+      "name": "pinned_item",
+      "x": 2152,
+      "y": 1080,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t16.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t16.f2",
+          "name": "item_type",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255,
+          "note": "Subtype discriminator: `FOLDER` | `SHELL_SCRIPT`."
+        },
+        {
+          "id": "t16.f3",
+          "name": "ordering",
+          "type": "INTEGER",
+          "default": "0",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t16.f4",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t16.f5",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        }
+      ],
+      "comment": "",
+      "note": "Base table for pinned items. Specialized 1:1 by `pinned_folder` and `pinned_shell_script` via `pinned_item_id`; `item_type` discriminates the subtype (`FOLDER` | `SHELL_SCRIPT`). `ordering` positions pins that belong to no `pinned_workspace`.",
+      "indices": [],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area5"
+    },
+    {
+      "id": "t17",
+      "name": "pinned_folder",
+      "x": 1696,
+      "y": 1224,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t17.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t17.f2",
+          "name": "pinned_item_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t17.f3",
+          "name": "scripts_folder_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "note": "Several pins may point at the same folder (a pin is a placement)."
+        }
+      ],
+      "comment": "",
+      "note": "Specialization of `pinned_item` (joined inheritance) for a pinned scripts_folder. `pinned_item_id` is unique (one specialization per pin); `scripts_folder_id` is not — the same folder can be pinned more than once.",
+      "indices": [
+        {
+          "name": "pinned_folder_scripts_folder_id_idx",
+          "unique": false,
+          "fields": [
+            "scripts_folder_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area5"
+    },
+    {
+      "id": "t18",
+      "name": "pinned_shell_script",
+      "x": 2616,
+      "y": 1264,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t18.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t18.f2",
+          "name": "pinned_item_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t18.f3",
+          "name": "shell_script_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "note": "Several pins may point at the same script (a pin is a placement)."
+        }
+      ],
+      "comment": "",
+      "note": "Specialization of `pinned_item` (joined inheritance) for a pinned shell_script. `pinned_item_id` is unique (one specialization per pin); `shell_script_id` is not — the same script can be pinned more than once.",
+      "indices": [
+        {
+          "name": "pinned_shell_script_shell_script_id_idx",
+          "unique": false,
+          "fields": [
+            "shell_script_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area5"
+    },
+    {
+      "id": "t19",
+      "name": "pinned_workspace",
+      "x": 2136,
+      "y": 712,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t19.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t19.f2",
+          "name": "name",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        },
+        {
+          "id": "t19.f3",
+          "name": "ordering",
+          "type": "INTEGER",
+          "default": "0",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t19.f4",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t19.f5",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        }
+      ],
+      "comment": "",
+      "note": "A user-created group of pinned items (shown as a folder section in the popover). Its `ordering` is the group's own position, mirroring `workspace.ordering`.",
+      "indices": [],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area5"
+    },
+    {
+      "id": "t20",
+      "name": "rel_pinnedworkspace_pinneditem",
+      "x": 2688,
+      "y": 664,
+      "width": 300,
+      "fields": [
+        {
+          "id": "t20.f1",
+          "name": "id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": true,
+          "comment": ""
+        },
+        {
+          "id": "t20.f2",
+          "name": "pinned_workspace_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t20.f3",
+          "name": "pinned_item_id",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t20.f4",
+          "name": "ordering",
+          "type": "INTEGER",
+          "default": "0",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "note": "Position of the pin inside this group. A pin can belong to several groups, so the order is carried by the join row, not by `pinned_item`."
+        },
+        {
+          "id": "t20.f5",
+          "name": "created_at",
+          "type": "DOUBLE PRECISION",
+          "default": "DATEDIFF('MILLISECOND', TIMESTAMP '1970-01-01 00:00:00', CURRENT_TIMESTAMP)",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": ""
+        },
+        {
+          "id": "t20.f6",
+          "name": "created_at_hk",
+          "type": "VARCHAR",
+          "default": "TO_CHAR(TIMESTAMPADD('HOUR', 8, CURRENT_TIMESTAMP), 'YYYY-MM-DD HH24:MI:SS')",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": 255
+        }
+      ],
+      "comment": "",
+      "note": "Membership join row: a pinned item is filed into at most one pinned workspace, so `pinned_item_id` is unique. `ordering` is the pin's position inside that group.",
+      "indices": [
+        {
+          "name": "rel_pinnedworkspace_pinneditem_pinned_workspace_id_pinned_item_id_key",
+          "unique": true,
+          "fields": [
+            "pinned_workspace_id",
+            "pinned_item_id"
+          ]
+        },
+        {
+          "name": "rel_pinnedworkspace_pinneditem_pinned_workspace_id_idx",
+          "unique": false,
+          "fields": [
+            "pinned_workspace_id"
+          ]
+        },
+        {
+          "name": "rel_pinnedworkspace_pinneditem_pinned_item_id_idx",
+          "unique": false,
+          "fields": [
+            "pinned_item_id"
+          ]
+        },
+        {
+          "name": "rel_pinnedworkspace_pinneditem_pinned_item_id_key",
+          "unique": true,
+          "fields": [
+            "pinned_item_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#175e7a",
+      "areaId": "area5"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "r2",
+      "name": "rel_scriptsfolder_shellscript_scripts_folder_id_fkey",
+      "startTableId": "t8",
+      "startFieldId": "t8.f2",
+      "endTableId": "t4",
+      "endFieldId": "t4.f1",
+      "fields": [
+        {
+          "startFieldId": "t8.f2",
+          "endFieldId": "t4.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "r3",
+      "name": "rel_folder_folder_parent_folder_id_fkey",
+      "startTableId": "t6",
+      "startFieldId": "t6.f2",
+      "endTableId": "t4",
+      "endFieldId": "t4.f1",
+      "fields": [
+        {
+          "startFieldId": "t6.f2",
+          "endFieldId": "t4.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "r4",
+      "name": "rel_folder_folder_child_folder_id_fkey",
+      "startTableId": "t6",
+      "startFieldId": "t6.f3",
+      "endTableId": "t4",
+      "endFieldId": "t4.f1",
+      "fields": [
+        {
+          "startFieldId": "t6.f3",
+          "endFieldId": "t4.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "r5",
+      "name": "rel_workspace_folder_workspace_id_fkey",
+      "startTableId": "t5",
+      "startFieldId": "t5.f2",
+      "endTableId": "t1",
+      "endFieldId": "t1.f1",
+      "fields": [
+        {
+          "startFieldId": "t5.f2",
+          "endFieldId": "t1.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#808080"
+    },
+    {
+      "id": "r6",
+      "name": "rel_workspace_folder_folder_id_fkey",
+      "startTableId": "t5",
+      "startFieldId": "t5.f3",
+      "endTableId": "t4",
+      "endFieldId": "t4.f1",
+      "fields": [
+        {
+          "startFieldId": "t5.f3",
+          "endFieldId": "t4.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#808080"
+    },
+    {
+      "id": "r9",
+      "name": "tag_tag_folder_id_fkey",
+      "startTableId": "t11",
+      "startFieldId": "t11.f4",
+      "endTableId": "t10",
+      "endFieldId": "t10.f1",
+      "fields": [
+        {
+          "startFieldId": "t11.f4",
+          "endFieldId": "t10.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Set null",
+      "color": "#808080"
+    },
+    {
+      "id": "r10",
+      "name": "assigned_tag_tag_id_fkey",
+      "startTableId": "t12",
+      "startFieldId": "t12.f2",
+      "endTableId": "t11",
+      "endFieldId": "t11.f1",
+      "fields": [
+        {
+          "startFieldId": "t12.f2",
+          "endFieldId": "t11.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "r12",
+      "name": "rel_shellscript_tag_assigned_tag_id_fkey",
+      "startTableId": "t13",
+      "startFieldId": "t13.f3",
+      "endTableId": "t12",
+      "endFieldId": "t12.f1",
+      "fields": [
+        {
+          "startFieldId": "t13.f3",
+          "endFieldId": "t12.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "c1",
+      "name": "composition_scripts_folder_workspace",
+      "kind": "composition",
+      "startTableId": "t4",
+      "endTableId": "t1",
+      "cardinality": "one_to_one",
+      "fields": [],
+      "startFieldId": "",
+      "endFieldId": "",
+      "startLabel": "0..*",
+      "endLabel": "0..1",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#d1b765",
+      "from": "t1",
+      "to": "t4"
+    },
+    {
+      "id": "c2",
+      "name": "aggregation_workspace_status_workspace",
+      "kind": "aggregation",
+      "startTableId": "t2",
+      "endTableId": "t1",
+      "cardinality": "one_to_one",
+      "fields": [],
+      "startFieldId": "",
+      "endFieldId": "",
+      "startLabel": "0..*",
+      "endLabel": "0..*",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#d1b765",
+      "from": "t1",
+      "to": "t2"
+    },
+    {
+      "id": "c3",
+      "name": "composition_scripts_folder_scripts_folder",
+      "kind": "composition",
+      "startTableId": "t4",
+      "endTableId": "t4",
+      "cardinality": "one_to_one",
+      "fields": [],
+      "startFieldId": "",
+      "endFieldId": "",
+      "startLabel": "0..*",
+      "endLabel": "0..1",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#d1b765",
+      "from": "t4",
+      "to": "t4"
+    },
+    {
+      "id": "c4",
+      "name": "composition_shell_script_scripts_folder",
+      "kind": "composition",
+      "startTableId": "t7",
+      "endTableId": "t4",
+      "cardinality": "one_to_one",
+      "fields": [],
+      "startFieldId": "",
+      "endFieldId": "",
+      "startLabel": "0..*",
+      "endLabel": "1",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#d1b765",
+      "from": "t4",
+      "to": "t7"
+    },
+    {
+      "id": "c5",
+      "name": "composition_historical_shell_script_shell_script",
+      "kind": "composition",
+      "startTableId": "t9",
+      "endTableId": "t7",
+      "cardinality": "one_to_one",
+      "fields": [],
+      "startFieldId": "",
+      "endFieldId": "",
+      "startLabel": "0..*",
+      "endLabel": "1",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#d1b765",
+      "from": "t7",
+      "to": "t9"
+    },
+    {
+      "id": "c6",
+      "name": "composition_assigned_tag_shell_script",
+      "kind": "composition",
+      "startTableId": "t12",
+      "endTableId": "t7",
+      "cardinality": "one_to_one",
+      "fields": [],
+      "startFieldId": "",
+      "endFieldId": "",
+      "startLabel": "0..*",
+      "endLabel": "1",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#d1b765",
+      "from": "t7",
+      "to": "t12"
+    },
+    {
+      "id": "c7",
+      "name": "aggregation_tag_tag_folder",
+      "kind": "aggregation",
+      "startTableId": "t11",
+      "endTableId": "t10",
+      "cardinality": "one_to_one",
+      "fields": [],
+      "startFieldId": "",
+      "endFieldId": "",
+      "startLabel": "0..*",
+      "endLabel": "0..1",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#d1b765",
+      "from": "t10",
+      "to": "t11"
+    },
+    {
+      "startTableId": "t13",
+      "startFieldId": "t13.f2",
+      "endTableId": "t7",
+      "endFieldId": "t7.f1",
+      "cardinality": "none",
+      "fields": [
+        {
+          "startFieldId": "t13.f2",
+          "endFieldId": "t7.f1"
+        }
+      ],
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "name": "fk_rel_shellscript_tag_shell_script_id_shell_script",
+      "color": "#808080",
+      "id": "vzcno_zrnSLcBZny4_um5"
+    },
+    {
+      "startTableId": "t3",
+      "startFieldId": "t3.f3",
+      "endTableId": "t1",
+      "endFieldId": "t1.f1",
+      "cardinality": "none",
+      "fields": [
+        {
+          "startFieldId": "t3.f3",
+          "endFieldId": "t1.f1"
+        }
+      ],
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "name": "fk_rel_workspace_workspacestatus_workspace_id_workspace",
+      "color": "#808080",
+      "id": "S725MplN_NKX4UoehQH3E"
+    },
+    {
+      "startTableId": "t8",
+      "startFieldId": "t8.f3",
+      "endTableId": "t7",
+      "endFieldId": "t7.f1",
+      "cardinality": "none",
+      "fields": [
+        {
+          "startFieldId": "t8.f3",
+          "endFieldId": "t7.f1"
+        }
+      ],
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "name": "fk_rel_scriptsfolder_shellscript_shell_script_id_shell_script",
+      "color": "#808080",
+      "id": "HGTCIZevsQ43_FQACEsPO"
+    },
+    {
+      "id": "r13",
+      "name": "pinned_folder_pinned_item_id_fkey",
+      "startTableId": "t17",
+      "startFieldId": "t17.f2",
+      "endTableId": "t16",
+      "endFieldId": "t16.f1",
+      "fields": [
+        {
+          "startFieldId": "t17.f2",
+          "endFieldId": "t16.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "r14",
+      "name": "pinned_shell_script_pinned_item_id_fkey",
+      "startTableId": "t18",
+      "startFieldId": "t18.f2",
+      "endTableId": "t16",
+      "endFieldId": "t16.f1",
+      "fields": [
+        {
+          "startFieldId": "t18.f2",
+          "endFieldId": "t16.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "r15",
+      "name": "pinned_folder_scripts_folder_id_fkey",
+      "startTableId": "t17",
+      "startFieldId": "t17.f3",
+      "endTableId": "t4",
+      "endFieldId": "t4.f1",
+      "fields": [
+        {
+          "startFieldId": "t17.f3",
+          "endFieldId": "t4.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "r16",
+      "name": "pinned_shell_script_shell_script_id_fkey",
+      "startTableId": "t18",
+      "startFieldId": "t18.f3",
+      "endTableId": "t7",
+      "endFieldId": "t7.f1",
+      "fields": [
+        {
+          "startFieldId": "t18.f3",
+          "endFieldId": "t7.f1"
+        }
+      ],
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "c8",
+      "name": "inheritance_pinned_folder_pinned_item",
+      "kind": "inheritance",
+      "startTableId": "t17",
+      "endTableId": "t16",
+      "cardinality": "one_to_one",
+      "fields": [],
+      "startFieldId": "",
+      "endFieldId": "",
+      "startLabel": "",
+      "endLabel": "",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#d1b765",
+      "from": "t16",
+      "to": "t17"
+    },
+    {
+      "id": "c9",
+      "name": "inheritance_pinned_shell_script_pinned_item",
+      "kind": "inheritance",
+      "startTableId": "t18",
+      "endTableId": "t16",
+      "cardinality": "one_to_one",
+      "fields": [],
+      "startFieldId": "",
+      "endFieldId": "",
+      "startLabel": "",
+      "endLabel": "",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#d1b765",
+      "from": "t16",
+      "to": "t18"
+    },
+    {
+      "startTableId": "t3",
+      "startFieldId": "t3.f2",
+      "endTableId": "t2",
+      "endFieldId": "t2.f1",
+      "cardinality": "none",
+      "fields": [
+        {
+          "startFieldId": "t3.f2",
+          "endFieldId": "t2.f1"
+        }
+      ],
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "name": "fk_rel_workspace_workspacestatus_workspace_status_id_workspace_status",
+      "color": "#808080",
+      "id": "n75XKOd5LehRanDJ94NmE"
+    },
+    {
+      "id": "r17",
+      "name": "rel_pinnedworkspace_pinneditem_pinned_workspace_id_fkey",
+      "startTableId": "t20",
+      "startFieldId": "t20.f2",
+      "endTableId": "t19",
+      "endFieldId": "t19.f1",
+      "fields": [
+        {
+          "startFieldId": "t20.f2",
+          "endFieldId": "t19.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "r18",
+      "name": "rel_pinnedworkspace_pinneditem_pinned_item_id_fkey",
+      "startTableId": "t20",
+      "startFieldId": "t20.f3",
+      "endTableId": "t16",
+      "endFieldId": "t16.f1",
+      "fields": [
+        {
+          "startFieldId": "t20.f3",
+          "endFieldId": "t16.f1"
+        }
+      ],
+      "cardinality": "none",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade",
+      "color": "#808080"
+    },
+    {
+      "id": "c10",
+      "name": "aggregation_pinned_item_pinned_workspace",
+      "kind": "aggregation",
+      "startTableId": "t16",
+      "endTableId": "t19",
+      "cardinality": "one_to_one",
+      "fields": [],
+      "startFieldId": "",
+      "endFieldId": "",
+      "startLabel": "0..*",
+      "endLabel": "0..*",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "color": "#d1b765",
+      "from": "t19",
+      "to": "t16"
+    }
+  ],
+  "notes": [],
+  "subjectAreas": [
+    {
+      "id": "area1",
+      "name": "Workspaces & Folders",
+      "x": 120,
+      "y": -360,
+      "width": 1381.4,
+      "height": 1534,
+      "color": "#f2fcf7"
+    },
+    {
+      "id": "area2",
+      "name": "Scripts & History",
+      "x": 144,
+      "y": 1544,
+      "width": 973.4,
+      "height": 1140,
+      "color": "#f2fcf7"
+    },
+    {
+      "id": "area3",
+      "name": "Tagging",
+      "x": -888,
+      "y": 1212,
+      "width": 904,
+      "height": 705,
+      "color": "#f2fcf7"
+    },
+    {
+      "id": "area4",
+      "name": "App State & Audit",
+      "x": 1944,
+      "y": -120,
+      "width": 904,
+      "height": 578,
+      "color": "#f2fcf7"
+    },
+    {
+      "id": "area5",
+      "name": "Pinned Items",
+      "x": 1632,
+      "y": 552,
+      "width": 1440,
+      "height": 1140,
+      "color": "#f2fcf7"
+    }
+  ],
+  "views": [],
+  "sqlHeader": "",
+  "pan": {
+    "x": 2668.7272585445085,
+    "y": 1216.967976856483
+  },
+  "zoom": 1.5513282159785158,
+  "enums": [],
+  "types": []
+}
