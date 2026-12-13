@@ -1,8 +1,9 @@
 
+<div align="center">
+    <img width="162" height="162" alt="ic_launcher_foreground" src="https://github.com/user-attachments/assets/78e3a82f-8c15-4070-a9b9-4e6a7badec35" />
+    <h1>Shell Script Manager</h1>
+</div>
 
-
-
-# Shell Script Manager
 
 https://github.com/user-attachments/assets/e2a7bcef-918a-47fb-b973-ebfc413cc2b0
 
@@ -32,7 +33,7 @@ This application aims at managing documentation (markdowns) and shell scripts. A
 
 
 
-## App Loading Screen
+## Sidecared Backend
 
 On each launch, it will randomly pick an available port to launch our graalvm-compiled spring boot backend. 
 
@@ -41,8 +42,12 @@ This desktop application has two backends:
 - the Rust-native backend by Tauri for OS-level API, and
 - the GraalVM complied backend of Spring Boot for App Level API
 
+  <img width="1412" height="912" alt="image" src="https://github.com/user-attachments/assets/7a7838f5-6de9-45b7-91e7-c0b54c045a33" />
 
 
-<img width="1412" height="912" alt="image" src="https://github.com/user-attachments/assets/bad55af3-9798-4936-972d-8e18061b1b33" />
+## Schema of the Application
+
+
+<img width="3250" height="2925" alt="image" src="https://github.com/user-attachments/assets/c7f2eff1-414e-488e-8116-521520ce66ca" />
 
 
