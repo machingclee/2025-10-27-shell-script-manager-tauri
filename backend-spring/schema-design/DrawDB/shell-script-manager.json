@@ -6,13 +6,13 @@
   "name": "shell-script-manager",
   "gistId": "",
   "loadedFromGistId": "",
-  "lastModified": "2026-12-12T17:22:32.060Z",
+  "lastModified": "2026-12-13T09:53:13.777Z",
   "tables": [
     {
       "id": "t1",
       "name": "workspace",
       "x": 792,
-      "y": 624,
+      "y": 768,
       "width": 300,
       "fields": [
         {
@@ -97,7 +97,7 @@
       "id": "t2",
       "name": "workspace_status",
       "x": 1248,
-      "y": 984,
+      "y": 1128,
       "width": 227,
       "fields": [
         {
@@ -138,7 +138,7 @@
       "id": "t3",
       "name": "rel_workspace_workspacestatus",
       "x": 336,
-      "y": 936,
+      "y": 1080,
       "width": 356,
       "fields": [
         {
@@ -189,7 +189,7 @@
       "id": "t4",
       "name": "scripts_folder",
       "x": 776,
-      "y": 128,
+      "y": 272,
       "width": 300,
       "fields": [
         {
@@ -288,7 +288,7 @@
       "id": "t5",
       "name": "rel_workspace_folder",
       "x": 329,
-      "y": 596,
+      "y": 740,
       "width": 300,
       "fields": [
         {
@@ -387,7 +387,7 @@
       "id": "t6",
       "name": "rel_folder_folder",
       "x": 1169,
-      "y": -308,
+      "y": -164,
       "width": 300,
       "fields": [
         {
@@ -814,8 +814,8 @@
     {
       "id": "t10",
       "name": "tag_folder",
-      "x": -317,
-      "y": 1712,
+      "x": 1747,
+      "y": 2300,
       "width": 300,
       "fields": [
         {
@@ -866,8 +866,8 @@
     {
       "id": "t11",
       "name": "tag",
-      "x": -856,
-      "y": 1661,
+      "x": 1208,
+      "y": 2249,
       "width": 300,
       "fields": [
         {
@@ -940,8 +940,8 @@
     {
       "id": "t12",
       "name": "assigned_tag",
-      "x": -316,
-      "y": 1372,
+      "x": 1752,
+      "y": 2028,
       "width": 300,
       "fields": [
         {
@@ -987,8 +987,8 @@
     {
       "id": "t13",
       "name": "rel_shellscript_tag",
-      "x": -856,
-      "y": 1252,
+      "x": 1200,
+      "y": 1884,
       "width": 300,
       "fields": [
         {
@@ -1061,8 +1061,8 @@
     {
       "id": "t14",
       "name": "application_state",
-      "x": 1976,
-      "y": -68,
+      "x": 1656,
+      "y": 0,
       "width": 300,
       "fields": [
         {
@@ -1149,8 +1149,8 @@
     {
       "id": "t15",
       "name": "event",
-      "x": 2516,
-      "y": -68,
+      "x": 2132,
+      "y": -44,
       "width": 300,
       "fields": [
         {
@@ -1290,7 +1290,7 @@
     {
       "id": "t16",
       "name": "pinned_item",
-      "x": 2152,
+      "x": 2080,
       "y": 1080,
       "width": 300,
       "fields": [
@@ -1368,7 +1368,7 @@
     {
       "id": "t17",
       "name": "pinned_folder",
-      "x": 1696,
+      "x": 1624,
       "y": 1224,
       "width": 300,
       "fields": [
@@ -1428,7 +1428,7 @@
     {
       "id": "t18",
       "name": "pinned_shell_script",
-      "x": 2616,
+      "x": 2544,
       "y": 1264,
       "width": 300,
       "fields": [
@@ -1488,7 +1488,7 @@
     {
       "id": "t19",
       "name": "pinned_workspace",
-      "x": 2136,
+      "x": 2064,
       "y": 712,
       "width": 300,
       "fields": [
@@ -1565,7 +1565,7 @@
     {
       "id": "t20",
       "name": "rel_pinnedworkspace_pinneditem",
-      "x": 2688,
+      "x": 2616,
       "y": 664,
       "width": 300,
       "fields": [
@@ -1786,7 +1786,7 @@
           "endFieldId": "t10.f1"
         }
       ],
-      "cardinality": "none",
+      "cardinality": "many_to_one",
       "updateConstraint": "No action",
       "deleteConstraint": "Set null",
       "color": "#808080"
@@ -1804,7 +1804,7 @@
           "endFieldId": "t11.f1"
         }
       ],
-      "cardinality": "none",
+      "cardinality": "many_to_one",
       "updateConstraint": "No action",
       "deleteConstraint": "Cascade",
       "color": "#808080"
@@ -2194,9 +2194,9 @@
       "id": "area1",
       "name": "Workspaces & Folders",
       "x": 120,
-      "y": -360,
+      "y": -192,
       "width": 1381.4,
-      "height": 1534,
+      "height": 1510,
       "color": "#f2fcf7"
     },
     {
@@ -2205,23 +2205,23 @@
       "x": 144,
       "y": 1544,
       "width": 973.4,
-      "height": 1140,
+      "height": 976,
       "color": "#f2fcf7"
     },
     {
       "id": "area3",
       "name": "Tagging",
-      "x": -888,
-      "y": 1212,
+      "x": 1176,
+      "y": 1800,
       "width": 904,
-      "height": 705,
+      "height": 720,
       "color": "#f2fcf7"
     },
     {
       "id": "area4",
       "name": "App State & Audit",
-      "x": 1944,
-      "y": -120,
+      "x": 1560,
+      "y": -96,
       "width": 904,
       "height": 578,
       "color": "#f2fcf7"
@@ -2229,20 +2229,20 @@
     {
       "id": "area5",
       "name": "Pinned Items",
-      "x": 1632,
+      "x": 1560,
       "y": 552,
-      "width": 1440,
-      "height": 1140,
+      "width": 1584,
+      "height": 1440,
       "color": "#f2fcf7"
     }
   ],
   "views": [],
   "sqlHeader": "",
   "pan": {
-    "x": 2668.7272585445085,
-    "y": 1216.967976856483
+    "x": 1388.04834015961,
+    "y": 2202.6489627785436
   },
-  "zoom": 1.5513282159785158,
+  "zoom": 0.952380952380952,
   "enums": [],
   "types": []
 }
