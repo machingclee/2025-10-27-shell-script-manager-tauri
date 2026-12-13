@@ -47,7 +47,8 @@ This desktop application has two backends:
 
 ## Schema of the Application
 
+<img width="2600" height="2340" alt="image" src="https://github.com/user-attachments/assets/e307e181-deae-4332-b62d-7dad670c4ce4" />
 
-<img width="3250" height="2925" alt="image" src="https://github.com/user-attachments/assets/c7f2eff1-414e-488e-8116-521520ce66ca" />
+
 
 
