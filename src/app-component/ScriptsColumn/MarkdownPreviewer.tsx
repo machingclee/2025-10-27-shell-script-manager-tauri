@@ -135,6 +135,9 @@ function rehypeAddSourceLines() {
             if (node.type === "element" && node.position?.start?.line != null) {
                 node.properties = node.properties ?? {};
                 node.properties["data-source-line"] = String(node.position.start.line);
+                if (node.position.end?.line != null) {
+                    node.properties["data-source-line-end"] = String(node.position.end.line);
+                }
             }
             if (node.children) {
                 for (const child of node.children) walk(child);
@@ -951,11 +954,13 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
     const handlePreviewDoubleClick = useCallback(
         (e: React.MouseEvent) => {
             let lineAttr: string | null = null;
+            let matchedEl: HTMLElement | null = null;
             let el = e.target as HTMLElement | null;
             while (el && el !== previewBoxRef.current) {
                 const attr = el.getAttribute("data-source-line");
                 if (attr) {
                     lineAttr = attr;
+                    matchedEl = el;
                     break;
                 }
                 el = el.parentElement;
@@ -973,6 +978,7 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
                         if (rect.height <= bestHeight) {
                             bestHeight = rect.height;
                             lineAttr = candidate.getAttribute("data-source-line");
+                            matchedEl = candidate;
                         }
                     }
                 }
@@ -985,14 +991,29 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
 
             const parsed = parseInt(lineAttr, 10);
             if (Number.isNaN(parsed)) return;
-            const lineNum = Math.min(Math.max(1, parsed), model.getLineCount());
+            const lineCount = model.getLineCount();
+            const lineNum = Math.min(Math.max(1, parsed), lineCount);
+
+            // For display math (`$$...$$`) blocks, highlight the full range
+            // from the opening `$$` line through the closing `$$` line.
+            const displayMathEl = matchedEl?.closest<HTMLElement>('mjx-container[display="true"]');
+            const endAttr = displayMathEl?.getAttribute("data-source-line-end");
+            const parsedEnd = endAttr ? parseInt(endAttr, 10) : NaN;
+            const endLineNum =
+                !Number.isNaN(parsedEnd) && parsedEnd >= lineNum
+                    ? Math.min(parsedEnd, lineCount)
+                    : lineNum;
 
             // Clear the previewer's native double-click word selection so focus
             // transfers cleanly to Monaco in WKWebView.
             window.getSelection()?.removeAllRanges();
 
             editor.setPosition({ lineNumber: lineNum, column: 1 });
-            editor.revealLineInCenter(lineNum, monaco.editor.ScrollType.Immediate);
+            if (endLineNum > lineNum) {
+                editor.revealLinesInCenter(lineNum, endLineNum, monaco.editor.ScrollType.Immediate);
+            } else {
+                editor.revealLineInCenter(lineNum, monaco.editor.ScrollType.Immediate);
+            }
             editor.focus();
 
             // Clear any in-flight flash before scheduling the new one so repeated
@@ -1017,7 +1038,7 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
                     const top =
                         currentEditor.getTopForLineNumber(lineNum) - currentEditor.getScrollTop();
                     const bottom =
-                        currentEditor.getBottomForLineNumber(lineNum) -
+                        currentEditor.getBottomForLineNumber(endLineNum) -
                         currentEditor.getScrollTop();
                     const lineHeight = currentEditor.getOption(
                         monaco.editor.EditorOption.lineHeight
