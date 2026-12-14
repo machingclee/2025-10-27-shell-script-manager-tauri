@@ -169,16 +169,23 @@ class ScriptTest(
         val updateCommand = UpdateMarkdownCommand(
             scriptId = markdown.id!!,
             name = newName,
-            content = newContent
+            content = newContent,
+            useMathFont = true
         )
-        commandBus.send(updateCommand)
+        val updatedDto = commandBus.send(updateCommand)
 
         // Assert - Markdown updated
+        assertTrue(updatedDto.useMathFont)
         val updatedMarkdown = scriptRepository.findById(markdown.id!!).orElse(null)
         assertNotNull(updatedMarkdown)
         assertEquals(newName, updatedMarkdown.name)
         assertEquals(newContent, updatedMarkdown.command)
         assertTrue(updatedMarkdown.isMarkdown)
+        assertTrue(updatedMarkdown.useMathFont)
+
+        // Assert - Duplicate preserves useMathFont
+        val copy = commandBus.send(DuplicateScriptCommand(scriptId = markdown.id!!))
+        assertTrue(copy.useMathFont)
 
         // Assert - Update event emitted
         val updateEvents = eventRepository.findAll()

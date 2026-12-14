@@ -168,7 +168,11 @@ export default function PinnedItemRow({
             <PinnedItemIcon item={item} />
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 overflow-hidden text-sm">
-                    <NameTagDisplay name={pinnedItemName(item)} restClassName="truncate" />
+                    <NameTagDisplay
+                        name={pinnedItemName(item)}
+                        restClassName="truncate"
+                        parseLatex={Boolean(item.script?.isMarkdown)}
+                    />
                 </div>
                 {pinnedItemSubtitle(item) && (
                     <div className="flex items-center gap-1 overflow-hidden text-xs text-gray-500 dark:text-neutral-400">

@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { workspaceApi } from "@/store/api/workspaceApi";
 import { scriptApi } from "@/store/api/scriptApi";
+import InlineLatex from "@/lib/InlineLatexDisplay";
 import { ScriptsFolderResponse, ShellScriptResponse } from "@/types/dto";
 import {
     DropdownMenu,
@@ -221,7 +222,11 @@ function ScriptNavEntry({
                         ) : (
                             <Terminal className="w-4 h-4 mr-2 text-green-400" />
                         )}
-                        {script.name}
+                        {script.isMarkdown ? (
+                            <InlineLatex text={script.name} />
+                        ) : (
+                            script.name
+                        )}
                     </DropdownMenuItem>
                 </ContextMenuTrigger>
                 <ContextMenuContent className="dark:bg-neutral-800 dark:border-neutral-700">

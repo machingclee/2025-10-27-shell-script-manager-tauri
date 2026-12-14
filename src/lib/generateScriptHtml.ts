@@ -8,6 +8,7 @@ import rehypeMathjax from "rehype-mathjax";
 import rehypeStringify from "rehype-stringify";
 import { scriptApi } from "@/store/api/scriptApi";
 import { remarkDisplayMath } from "@/lib/remarkDisplayMath";
+import { renderInlineLatexToHtml } from "@/lib/inlineLatex";
 import markdownHTMLTemplate from "@/app-component/ScriptsColumn/markdownHTMLTemplate";
 import type { AppDispatch } from "@/store/store";
 
@@ -174,7 +175,8 @@ function rehypeImageLinks() {
 export async function generateScriptHtml(
     scriptId: number,
     dispatch: AppDispatch,
-    imagesDir: string = ""
+    imagesDir: string = "",
+    options?: { useMathFont?: boolean }
 ): Promise<string> {
     const result = await dispatch(scriptApi.endpoints.getScriptById.initiate(scriptId));
     if (!result.data) throw new Error(`Script ${scriptId} not found`);
@@ -244,8 +246,13 @@ export async function generateScriptHtml(
             !meta.isMarkdown && meta.command
                 ? ` title="${meta.command.replace(/"/g, "&quot;").replace(/\n/g, "&#10;")}"`
                 : "";
-        return `<a href="${deepLink}" style="${chipStyle};cursor:pointer"${titleAttr}>${icon}${meta.name}</a>`;
+        const displayName = meta.isMarkdown
+            ? renderInlineLatexToHtml(meta.name)
+            : escapeHtml(meta.name);
+        return `<a href="${deepLink}" style="${chipStyle};cursor:pointer"${titleAttr}>${icon}${displayName}</a>`;
     });
 
-    return markdownHTMLTemplate({ scriptName: script.name, bodyHtml });
+    const useMathFont = options?.useMathFont ?? Boolean(script.useMathFont);
+    const titleHtml = renderInlineLatexToHtml(script.name);
+    return markdownHTMLTemplate({ scriptName: script.name, titleHtml, bodyHtml, useMathFont });
 }

@@ -24,6 +24,7 @@ import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { scriptApi } from "../store/api/scriptApi";
 import { openHistory } from "../store/slices/historySlice";
 import { useTagSelection } from "../app-component/Tag/tagSelection";
+import InlineLatex from "@/lib/InlineLatexDisplay";
 
 function TabPill({
     tab,
@@ -90,7 +91,11 @@ function TabPill({
                 <FileText className="w-4 h-4 flex-shrink-0" />
             )}
             <span className="max-w-[140px] truncate">
-                {tab.type === "home" ? "Home" : (script?.name ?? tab.scriptName)}
+                {tab.type === "home" ? (
+                    "Home"
+                ) : (
+                    <InlineLatex text={script?.name ?? tab.scriptName} />
+                )}
             </span>
             {onClose && (
                 <button
@@ -207,7 +212,11 @@ export default function TabBar() {
                             <FileText className="w-3 h-3 flex-shrink-0" />
                         )}
                         <span className="max-w-[140px] truncate">
-                            {activeDragTab.type === "home" ? "Home" : activeDragTab.scriptName}
+                            {activeDragTab.type === "home" ? (
+                                "Home"
+                            ) : (
+                                <InlineLatex text={activeDragTab.scriptName} />
+                            )}
                         </span>
                     </div>
                 ) : null}

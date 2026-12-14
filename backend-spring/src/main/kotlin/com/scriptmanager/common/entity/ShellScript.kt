@@ -41,7 +41,10 @@ class ShellScript(
     val createdAtHk: String? = null,
 
     @Column(name = "is_markdown")
-    val isMarkdown: Boolean
+    val isMarkdown: Boolean,
+
+    @Column(name = "use_math_font")
+    var useMathFont: Boolean = false
 
 ) {
     // Native image forces BytecodeProvider=none, which cannot mint HibernateProxy

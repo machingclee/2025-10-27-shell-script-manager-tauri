@@ -54,7 +54,8 @@ CREATE TABLE shell_script (
     locked        BOOLEAN NOT NULL DEFAULT TRUE,
     created_at    DOUBLE PRECISION NOT NULL DEFAULT (EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000),
     created_at_hk VARCHAR(255) NOT NULL DEFAULT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Hong_Kong', 'YYYY-MM-DD HH24:MI:SS'),
-    show_shell    BOOLEAN NOT NULL DEFAULT FALSE
+    show_shell    BOOLEAN NOT NULL DEFAULT FALSE,
+    use_math_font BOOLEAN NOT NULL DEFAULT FALSE
 );
 CREATE INDEX shell_script_id_idx ON shell_script (id);
 

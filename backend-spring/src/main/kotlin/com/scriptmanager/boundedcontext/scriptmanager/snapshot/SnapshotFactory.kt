@@ -142,6 +142,7 @@ class SnapshotFactory(
         locked = script.locked,
         showShell = script.showShell,
         isMarkdown = script.isMarkdown,
+        useMathFont = script.useMathFont,
         isEditing = script.isEditing,
         createdAt = script.createdAt,
         createdAtHk = script.createdAtHk,

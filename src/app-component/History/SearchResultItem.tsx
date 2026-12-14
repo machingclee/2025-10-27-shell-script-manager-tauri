@@ -153,7 +153,7 @@ export default function SearchResultItem({
                             ) : (
                                 <Terminal className="w-7 h-7 flex-shrink-0 text-green-500 dark:text-green-400" />
                             )}
-                            <NameTagDisplay name={script.name} />
+                            <NameTagDisplay name={script.name} parseLatex={script.isMarkdown} />
                             {executing && (
                                 <Loader2 className="w-5 h-5 animate-spin flex-shrink-0" />
                             )}

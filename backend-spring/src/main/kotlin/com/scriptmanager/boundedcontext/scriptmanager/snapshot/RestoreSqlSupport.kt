@@ -75,13 +75,14 @@ class RestoreSqlSupport(
         insertRow(
             "shell_script",
             listOf(
-                "id", "is_editing", "is_markdown", "name", "command", "ordering",
+                "id", "is_editing", "is_markdown", "use_math_font", "name", "command", "ordering",
                 "locked", "show_shell", "created_at", "created_at_hk"
             ),
             listOf(
                 snapshot.id,
                 snapshot.isEditing,
                 snapshot.isMarkdown,
+                snapshot.useMathFont,
                 snapshot.name,
                 snapshot.command,
                 snapshot.ordering,

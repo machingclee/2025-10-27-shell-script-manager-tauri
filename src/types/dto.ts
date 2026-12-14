@@ -30,6 +30,7 @@ export type ShellScriptDTO = {
     createdAt?: number;
     createdAtHk?: string;
     isMarkdown: boolean;
+    useMathFont?: boolean;
     assignedTags?: ScriptAssignedTag[];
 };
 
@@ -57,6 +58,7 @@ export type ShellScriptResponse = {
     createdAtHk: string;
     parentFolderId: number | null;
     isMarkdown: boolean;
+    useMathFont?: boolean;
     assignedTags?: ScriptAssignedTag[];
 };
 

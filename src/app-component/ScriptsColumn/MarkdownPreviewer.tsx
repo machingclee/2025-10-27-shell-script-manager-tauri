@@ -36,8 +36,98 @@ const TOC_SIDEBAR_MIN_WIDTH = 140;
 const TOC_SIDEBAR_MAX_WIDTH = 480;
 const TOC_SIDEBAR_DEFAULT_WIDTH = 320;
 const TOC_ACTIVE_LEAD = 100;
+const SYSTEM_UI_FONT_FAMILY =
+    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+const COMPUTER_MODERN_FONT_FAMILY =
+    '"Computer Modern Serif", "Latin Modern Roman", Georgia, "Times New Roman", "PingFang TC", "Hiragino Sans", serif';
+const MONOSPACE_FONT_FAMILY =
+    'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
 
 // ─── Rehype plugins ───────────────────────────────────────────────────────────
+
+function isMathElement(node: any): boolean {
+    if (node?.type !== "element") return false;
+    const classes: unknown[] = Array.isArray(node.properties?.className)
+        ? node.properties.className
+        : [];
+    return (
+        classes.includes("language-math") ||
+        classes.includes("math-display") ||
+        classes.includes("math-inline")
+    );
+}
+
+/**
+ * Wraps `rehypeMathjax` so every `<mjx-container>` (or error `<span>`) it
+ * splices in keeps the replaced node's source `position`. `rehype-mathjax`
+ * replaces `<pre><code class="language-math">` with a fresh `<mjx-container>`
+ * without copying `position`, which otherwise drops `data-source-line` on
+ * centered `$$...$$` display equations and breaks preview ↔ editor navigation.
+ */
+function rehypeMathjaxWithPositions() {
+    const transform = (rehypeMathjax as any)();
+    return (tree: any, file: any) => {
+        const snapshots = new Map<any, any[]>();
+        function collect(node: any, parent: any, grandParent: any) {
+            if (!node || typeof node !== "object") return;
+            if (isMathElement(node)) {
+                const classes: unknown[] = Array.isArray(node.properties?.className)
+                    ? node.properties.className
+                    : [];
+                const replacesPre =
+                    node.tagName === "code" &&
+                    classes.includes("language-math") &&
+                    parent?.type === "element" &&
+                    parent.tagName === "pre";
+                const scopeParent = replacesPre ? grandParent : parent;
+                if (
+                    scopeParent &&
+                    Array.isArray(scopeParent.children) &&
+                    !snapshots.has(scopeParent)
+                ) {
+                    snapshots.set(scopeParent, [...scopeParent.children]);
+                }
+                return;
+            }
+            if (Array.isArray(node.children)) {
+                for (const child of node.children) {
+                    collect(child, node, parent);
+                }
+            }
+        }
+        collect(tree, null, null);
+
+        transform(tree, file);
+
+        for (const [parent, oldChildren] of snapshots) {
+            const newChildren: any[] = parent.children ?? [];
+            let j = 0;
+            for (let i = 0; i < oldChildren.length && j < newChildren.length; i++) {
+                const oldNode = oldChildren[i];
+                if (newChildren[j] === oldNode) {
+                    j++;
+                    continue;
+                }
+                const nextOld = i + 1 < oldChildren.length ? oldChildren[i + 1] : null;
+                const pos = oldNode?.position;
+                let consumed = 0;
+                while (j < newChildren.length) {
+                    const cur = newChildren[j];
+                    if (nextOld && cur === nextOld) break;
+                    if (cur?.type === "element" && cur.tagName === "style" && consumed > 0) break;
+                    if (pos && cur?.type === "element" && !cur.position) {
+                        cur.position = pos;
+                    }
+                    j++;
+                    consumed++;
+                    if (consumed === 1 && (!nextOld || !newChildren.includes(nextOld, j))) {
+                        break;
+                    }
+                }
+            }
+        }
+    };
+}
 
 function rehypeAddSourceLines() {
     return (tree: any) => {
@@ -566,6 +656,7 @@ function MarkdownCodeBlock({
 export interface MarkdownPreviewerProps {
     editContent: string;
     fontSize: number;
+    useMathFont?: boolean;
     imagesDir: string | null;
     /** Ref to the scrollable preview container — populated by this component. */
     previewBoxRef: React.RefObject<HTMLDivElement | null>;
@@ -587,6 +678,7 @@ export interface MarkdownPreviewerProps {
 const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
     editContent,
     fontSize,
+    useMathFont = false,
     imagesDir,
     previewBoxRef,
     editorRef,
@@ -1191,7 +1283,7 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
             [
                 rehypeRaw,
                 rehypeHighlight,
-                rehypeMathjax,
+                rehypeMathjaxWithPositions,
                 rehypeAddSourceLines,
                 rehypeHeadingIds,
                 rehypeSearchHighlightPlugin,
@@ -1469,6 +1561,7 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
                 style={{ width: "100%" }}
                 onDoubleClick={handlePreviewDoubleClick}
                 sx={{
+                    fontFamily: useMathFont ? COMPUTER_MODERN_FONT_FAMILY : undefined,
                     fontSize: `${fontSize}px`,
                     lineHeight: `${Math.round(fontSize * 1.6)}px`,
                     height: "100%",
@@ -1560,6 +1653,9 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
                         top: "-0.385em",
                         fontSize: "2em",
                         lineHeight: LIST_ITEM_LINE_HEIGHT,
+                        // Pin to system sans-serif: `fontSize: 2em` is calibrated for the small
+                        // SF Pro/Segoe bullet; Computer Modern's U+2022 is already full-size.
+                        fontFamily: SYSTEM_UI_FONT_FAMILY,
                     },
                     "& li.task-list-item": { listStyleType: "none" },
                     "& li.task-list-item input[type='checkbox']": {
@@ -1585,6 +1681,7 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
                             "&::after": {
                                 content: '"✓"',
                                 color: "white",
+                                fontFamily: SYSTEM_UI_FONT_FAMILY,
                                 fontSize: "0.72em",
                                 fontWeight: "bold",
                                 lineHeight: 1,
@@ -1617,8 +1714,11 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
                     "& details[open] > summary": {
                         marginBottom: "0.4em",
                     },
+                    "& code, & pre": {
+                        fontFamily: MONOSPACE_FONT_FAMILY,
+                    },
                     "& code:not(pre code)": {
-                        fontSize: "0.82em",
+                        fontSize: useMathFont ? "0.78em" : "0.82em",
                         backgroundColor: previewDarkMode ? LIGHT_WHITE_BG : "rgba(0, 0, 0, 0.07)",
                         color: previewDarkMode ? "inherit" : "rgb(190, 50, 50)",
                         padding: "2px 6px",
@@ -1679,7 +1779,7 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
                         background: "transparent",
                         color: previewDarkMode ? "inherit" : "rgb(30, 30, 30)",
                         padding: "0",
-                        fontSize: "0.9em",
+                        fontSize: useMathFont ? "0.82em" : "0.85em",
                     },
                     "& blockquote": {
                         borderLeft: previewDarkMode
@@ -1714,12 +1814,16 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
                             : "rgba(0, 0, 0, 0.05)",
                         fontWeight: "600",
                     },
-                    "& mjx-container": { display: "inline-block", verticalAlign: "middle" },
-                    // Tailwind's Preflight sets `svg { display: block }`. A block
-                    // SVG ignores the container's `text-align`, so display math sat
-                    // at the left edge instead of being centered. Restore the
-                    // inline box MathJax centers.
-                    "& mjx-container > svg": { display: "inline-block" },
+                    // Keep inline math containers `display: inline` so each SVG's
+                    // MathJax-computed `vertical-align: -<depth>ex` aligns directly
+                    // to the surrounding text baseline instead of being shifted by
+                    // an inline-block box's `vertical-align: middle`.
+                    "& mjx-container": { display: "inline" },
+                    // Tailwind's Preflight sets `svg { display: block; vertical-align: middle }`.
+                    // A block SVG ignores the container's `text-align` (breaking display-math
+                    // centering) and cannot flow inline with text. Restore inline layout and
+                    // baseline fallback so MathJax's inline `vertical-align` takes effect cleanly.
+                    "& mjx-container > svg": { display: "inline", verticalAlign: "baseline" },
                     "& mjx-container[display='true']": {
                         display: "block",
                         textAlign: "center",

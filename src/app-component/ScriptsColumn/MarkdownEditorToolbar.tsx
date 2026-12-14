@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { scriptApi } from "@/store/api/scriptApi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { patchTabState } from "@/store/slices/appSlice";
@@ -6,7 +6,7 @@ import type { MarkdownTabState } from "@/store/slices/appSlice";
 import { useWindowWidth } from "@/hooks/useWindowWidth";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { AlignLeft, Columns2, Globe, Eye, Save } from "lucide-react";
+import { AlignLeft, Columns2, Globe, Eye, Save, Sigma } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { generateScriptHtml } from "@/lib/generateScriptHtml";
@@ -52,6 +52,7 @@ export default function MarkdownEditorToolbar({ scriptId, port }: Props) {
 
     const editViewMode = tabState?.editViewMode ?? "mixed";
     const editName = tabState?.editName ?? script?.name ?? "";
+    const useMathFont = tabState?.useMathFont ?? script?.useMathFont ?? false;
     const hasChanges = tabState?.hasChanges ?? false;
     const edited = tabState?.edited ?? false;
     const editContent = editorState?.editContent ?? "";
@@ -66,10 +67,33 @@ export default function MarkdownEditorToolbar({ scriptId, port }: Props) {
     const handleViewAsHtml = async () => {
         if (!script?.id) return;
         try {
-            const html = await generateScriptHtml(script.id, dispatch, imagesDir ?? "");
+            const html = await generateScriptHtml(script.id, dispatch, imagesDir ?? "", {
+                useMathFont,
+            });
             await invoke("write_and_open_html", { html });
         } catch (error) {
             console.error("Failed to open as HTML:", error);
+        }
+    };
+
+    const handleToggleMathFont = async () => {
+        const next = !useMathFont;
+        patch({ useMathFont: next });
+        if (!script?.id) return;
+        try {
+            // Persist immediately using the saved name/command so toggling in preview mode
+            // takes effect right away (including HTML export) without committing unsaved drafts.
+            await updateMarkdown({
+                ...script,
+                name: script.name,
+                command: script.command,
+                useMathFont: next,
+            }).unwrap();
+            dispatch(scriptApi.util.invalidateTags([{ type: "Script", id: script.id }]));
+            await emit("markdown-updated", { scriptId: script.id });
+        } catch (error) {
+            patch({ useMathFont: !next });
+            console.error("Failed to toggle Computer Modern font:", error);
         }
     };
 
@@ -79,21 +103,31 @@ export default function MarkdownEditorToolbar({ scriptId, port }: Props) {
             patch({ saveDialogRequested: true });
             return;
         }
-        await updateMarkdown({ ...script, name: editName, command: editContent }).unwrap();
+        await updateMarkdown({
+            ...script,
+            name: editName,
+            command: editContent,
+            useMathFont,
+        }).unwrap();
         patch({ hasChanges: false, edited: true });
         setTimeout(() => dispatch(patchTabState({ tabId, edited: false })), 2000);
         dispatch(scriptApi.util.invalidateTags([{ type: "Script", id: script.id }]));
         await emit("markdown-updated", { scriptId: script.id });
     };
 
+    const lastScriptNameRef = useRef<string | undefined>(undefined);
     useEffect(() => {
-        // quick patch when tab name is changed from somewhere else.
-        if (script) {
-            if (script.name !== editName) {
-                patch({ editName: script.name });
-            }
+        // Sync when tab name is changed externally without clobbering unsaved local edits.
+        if (!script) return;
+        const prevName = lastScriptNameRef.current;
+        lastScriptNameRef.current = script.name;
+        if (prevName !== script.name && !hasChanges && script.name !== editName) {
+            patch({ editName: script.name });
         }
-    }, [script]);
+        if (tabState?.useMathFont === undefined && script.useMathFont !== undefined) {
+            patch({ useMathFont: script.useMathFont });
+        }
+    }, [script, hasChanges, editName, tabState?.useMathFont, patch]);
 
     return (
         <div className="relative flex items-center gap-2 flex-1 min-w-0 px-4 py-1 justify-between">
@@ -144,11 +178,8 @@ export default function MarkdownEditorToolbar({ scriptId, port }: Props) {
                     <TooltipContent side="bottom">Preview</TooltipContent>
                 </Tooltip>
             </div>
-            {/* Title / name input */}
-            <div
-                className="absolute top-1/2 left-1/2 z-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center px-4"
-                style={{ width: inputWidth + INPUT_HORIZONTAL_PADDING }}
-            >
+            {/* Title / name input + Computer Modern math font toggle */}
+            <div className="absolute top-1/2 left-1/2 z-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1.5 px-4">
                 <input
                     type="text"
                     value={editName}
@@ -160,6 +191,27 @@ export default function MarkdownEditorToolbar({ scriptId, port }: Props) {
                     style={{ width: inputWidth }}
                     placeholder="Markdown name"
                 />
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <button
+                            type="button"
+                            onClick={handleToggleMathFont}
+                            onMouseDown={(e) => e.stopPropagation()}
+                            aria-pressed={useMathFont}
+                            aria-label="Toggle Computer Modern font"
+                            className={`flex items-center justify-center px-2 py-1.5 rounded-md text-xs transition-colors outline-none focus-visible:outline-none focus-visible:ring-0 flex-shrink-0 ${
+                                useMathFont
+                                    ? "bg-neutral-600 text-white hover:bg-neutral-500"
+                                    : "bg-transparent text-gray-400 hover:text-white hover:bg-neutral-700"
+                            }`}
+                        >
+                            <Sigma className="w-3.5 h-3.5" />
+                        </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                        {useMathFont ? "Computer Modern font: On" : "Computer Modern font: Off"}
+                    </TooltipContent>
+                </Tooltip>
             </div>
             {/* Action buttons */}
             <div className="relative z-10 flex items-center gap-2 flex-shrink-0 dark:bg-neutral-800 pl-4">

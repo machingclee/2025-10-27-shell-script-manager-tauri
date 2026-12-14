@@ -26,10 +26,15 @@ class UpdateMarkdownHandler(
 
         val oldName = markdownScript.name
         val oldContent = markdownScript.command
-        val changed = oldName != command.name || oldContent != command.content
+        val oldUseMathFont = markdownScript.useMathFont
+        val nextUseMathFont = command.useMathFont ?: oldUseMathFont
+        val changed = oldName != command.name ||
+            oldContent != command.content ||
+            oldUseMathFont != nextUseMathFont
 
         markdownScript.name = command.name
         markdownScript.command = command.content
+        markdownScript.useMathFont = nextUseMathFont
         val savedScript = shellScriptRepository.save(markdownScript)
         entityManager.flush()
         eventQueue.add(
@@ -47,9 +52,10 @@ class UpdateMarkdownHandler(
                     undo = UpdateMarkdownCommand(
                         scriptId = command.scriptId,
                         name = oldName,
-                        content = oldContent
+                        content = oldContent,
+                        useMathFont = oldUseMathFont
                     ),
-                    redo = command
+                    redo = command.copy(useMathFont = nextUseMathFont)
                 )
             )
         }

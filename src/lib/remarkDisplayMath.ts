@@ -10,7 +10,7 @@
  *
  * The single-line form people actually type — `$$E = mc^2$$` — parses as
  * *inline* math, so `rehype-mathjax` emits an `mjx-container` without
- * `display="true"`. Both pipelines style that container `inline-block`, so the
+ * `display="true"`. Both pipelines style that container inline, so the
  * equation sits wherever the text flow drops it instead of being centered.
  *
  * This plugin rewrites those inline nodes into the same `math` nodes

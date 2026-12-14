@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/context-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import ExecuteConfirmDialog from "./ExecuteConfirmDialog";
+import InlineLatex from "@/lib/InlineLatexDisplay";
 
 /**
  * Renders an [item#ID] cross-reference chip inside a markdown preview.
@@ -164,7 +165,11 @@ export default function ItemReference({
                                         style={{ width: "1em", height: "1em" }}
                                     />
                                 )}
-                                {script.name}
+                                {script.isMarkdown ? (
+                                    <InlineLatex text={script.name} />
+                                ) : (
+                                    script.name
+                                )}
                             </span>
                         </TooltipTrigger>
                         {!script.isMarkdown && script.command && (

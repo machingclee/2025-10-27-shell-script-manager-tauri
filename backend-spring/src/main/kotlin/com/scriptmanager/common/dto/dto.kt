@@ -115,6 +115,7 @@ fun ShellScript.toResponse(): ShellScriptResponse {
         createdAtHk = this.createdAtHk,
         parentFolderId = this.parentFolder?.id,
         isMarkdown = this.isMarkdown ?: false,
+        useMathFont = this.useMathFont,
         assignedTags = this.assignedTags.map {
             ScriptAssignedTagResponse(
                 assignedTagId = it.id,
@@ -146,6 +147,7 @@ data class ShellScriptResponse(
     val createdAtHk: String?,
     val parentFolderId: Int?,
     val isMarkdown: Boolean,
+    val useMathFont: Boolean = false,
     val assignedTags: List<ScriptAssignedTagResponse> = emptyList()
 )
 

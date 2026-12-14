@@ -1,19 +1,34 @@
-export default function markdownHTMLTemplate(props: { scriptName: string; bodyHtml: string }) {
-    const { bodyHtml, scriptName } = props;
+import { escapeHtml } from "@/lib/inlineLatex";
+
+export default function markdownHTMLTemplate(props: {
+    scriptName: string;
+    titleHtml?: string;
+    bodyHtml: string;
+    useMathFont?: boolean;
+}) {
+    const { bodyHtml, scriptName, titleHtml, useMathFont = false } = props;
+    const escapedScriptName = escapeHtml(scriptName);
+    const renderedTitleHtml = titleHtml ?? escapedScriptName;
+    const mathFontLink = useMathFont
+        ? `\n  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/dreampulse/computer-modern-web-font@master/font/Serif/cmun-serif.css" />`
+        : "";
+    const mathFontCss = useMathFont
+        ? `\n    #md-content-inner { font-family: "Computer Modern Serif", "Latin Modern Roman", Georgia, "Times New Roman", "PingFang TC", "Hiragino Sans", serif; }\n    #md-content-inner code:not(pre code) { font-size: 0.78em; }\n    #md-content-inner pre code, #md-content-inner pre code.hljs { font-size: 0.82em; }`
+        : "";
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <base target="_blank" />
-  <title>${scriptName}</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />
+  <title>${escapedScriptName}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />${mathFontLink}
   <style>
     html, body { height: 100%; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #ffffff; color: #1f2328; line-height: 1.7; overflow: hidden; }
     #page { display: flex; flex-direction: row; height: 100%; min-height: 0; overflow: hidden; }
     #md-content { flex: 1; min-width: 0; height: 100%; overflow-y: auto; }
-    #md-content-inner { max-width: 860px; margin: 40px auto; padding: 0 24px; }
+    #md-content-inner { max-width: 860px; margin: 40px auto; padding: 0 24px; }${mathFontCss}
     #toc-sidebar { flex-shrink: 0; width: 320px; height: 100%; display: none; flex-direction: column; background: #ffffff; border-right: 1px solid rgba(0,0,0,0.10); overflow: hidden; }
     #toc-sidebar.toc-open, #toc-sidebar.toc-collapsed { display: flex; }
     #toc-sidebar-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; flex-shrink: 0; border-bottom: 1px solid rgba(0,0,0,0.08); cursor: pointer; }
@@ -62,12 +77,13 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
     img { border-radius: 4px; }
     input[type="checkbox"]:checked,
     input[type="checkbox"][checked] { background-color: rgb(59,130,246); border-color: rgb(59,130,246); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='white' d='M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: center; background-size: 11px; }
-    code:not(pre code) { background: #f6f8fa; border: 1px solid #d0d7de; padding: 2px 6px; border-radius: 4px; font-size: 0.95em; white-space: pre-wrap; word-break: break-word; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    code:not(pre code) { background: #f6f8fa; border: 1px solid #d0d7de; padding: 2px 6px; border-radius: 4px; font-size: 0.82em; white-space: pre-wrap; word-break: break-word; }
     pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 16px; overflow: auto; margin-top: 0.5em; margin-bottom: 0.5em; }
     details { margin-top: 0.5em; margin-bottom: 0.5em; }
     summary { cursor: pointer; user-select: none; }
     details[open] > summary { margin-bottom: 0.4em; }
-    pre code.hljs { background: transparent; padding: 0; font-size: 0.9em; }
+    pre code, pre code.hljs { background: transparent; padding: 0; font-size: 0.85em; }
     .code-block { position: relative; margin-top: 0.5em; margin-bottom: 0.5em; }
     .code-block > pre { margin-top: 0; margin-bottom: 0; padding-right: 72px; }
     .code-copy-btn {
@@ -101,8 +117,11 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
     th, td { border: 1px solid #d0d7de; padding: 8px 12px; }
     th { background: #f6f8fa; font-weight: 600; }
     img { max-width: 100%; border-radius: 4px; }
-    mjx-container { display: inline-block; vertical-align: middle; }
+    mjx-container { display: inline; }
+    mjx-container[jax="SVG"] { direction: ltr; }
+    mjx-container > svg { display: inline; vertical-align: baseline; overflow: visible; min-height: 1px; min-width: 1px; }
     mjx-container[display="true"] { display: block; text-align: center; margin: 1em 0; }
+    mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] { stroke-width: 3; }
     .cb-print {
       display: inline-flex; align-items: center; justify-content: center;
       width: 16px; height: 16px;
@@ -151,7 +170,7 @@ export default function markdownHTMLTemplate(props: { scriptName: string; bodyHt
     </aside>
     <main id="md-content">
       <div id="md-content-inner">
-        <h1 style="margin-top:0">${scriptName}</h1>
+        <h1 style="margin-top:0">${renderedTitleHtml}</h1>
         ${bodyHtml}
       </div>
     </main>

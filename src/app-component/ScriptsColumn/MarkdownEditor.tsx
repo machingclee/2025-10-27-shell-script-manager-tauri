@@ -55,6 +55,7 @@ export default function MarkdownEditor({
     // ─── Redux-backed tab state (live-synced; survives tab switches) ─────────
     const ts = savedState; // shorthand; undefined on first open
     const editName: string = ts?.editName ?? script?.name ?? "";
+    const useMathFont: boolean = ts?.useMathFont ?? script?.useMathFont ?? false;
     const splitRatio: number = ts?.splitRatio ?? 50;
     const editViewMode: "plain" | "mixed" | "preview" =
         ts?.editViewMode ?? (editModeFromUrl ? "mixed" : "preview");
@@ -248,6 +249,7 @@ export default function MarkdownEditor({
             ...script,
             name: editName,
             command: editContent,
+            useMathFont,
         }).unwrap();
 
         patch({ hasChanges: false, edited: true });
@@ -255,7 +257,7 @@ export default function MarkdownEditor({
 
         dispatch(scriptApi.util.invalidateTags([{ type: "Script", id: script.id }]));
         await emit("markdown-updated", { scriptId: script.id });
-    }, [script, editName, editContent, updateMarkdown, dispatch, patch, tabId]);
+    }, [script, editName, editContent, useMathFont, updateMarkdown, dispatch, patch, tabId]);
 
     // Keep ref updated with latest handleSaveEdit
     useEffect(() => {
@@ -422,8 +424,11 @@ export default function MarkdownEditor({
                 "TD",
                 "TH",
             ]);
+            const isBlockTarget = (el: HTMLElement) =>
+                BLOCK_TAGS.has(el.tagName) ||
+                (el.tagName === "MJX-CONTAINER" && el.getAttribute("display") === "true");
             let flashTarget: HTMLElement = best;
-            while (flashTarget.parentElement && !BLOCK_TAGS.has(flashTarget.tagName)) {
+            while (flashTarget.parentElement && !isBlockTarget(flashTarget)) {
                 flashTarget = flashTarget.parentElement;
             }
 
@@ -610,6 +615,7 @@ export default function MarkdownEditor({
                         <MarkdownPreviewer
                             editContent={editContent}
                             fontSize={fontSize}
+                            useMathFont={useMathFont}
                             imagesDir={imagesDir}
                             previewBoxRef={previewBoxRef}
                             editorRef={monacoEditorRef}

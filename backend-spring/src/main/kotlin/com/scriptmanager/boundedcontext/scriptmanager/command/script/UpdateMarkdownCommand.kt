@@ -6,5 +6,6 @@ import com.scriptmanager.common.entity.ShellScriptDTO
 data class UpdateMarkdownCommand(
     val scriptId: Int,
     val name: String,
-    val content: String
+    val content: String,
+    val useMathFont: Boolean? = null
 ) : Command<ShellScriptDTO>

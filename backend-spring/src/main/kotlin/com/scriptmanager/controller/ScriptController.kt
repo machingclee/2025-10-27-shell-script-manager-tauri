@@ -100,7 +100,8 @@ class ScriptController(
         val command = UpdateMarkdownCommand(
             id,
             name = scriptDetails.name,
-            content = scriptDetails.command
+            content = scriptDetails.command,
+            useMathFont = scriptDetails.useMathFont
         )
         return commandBus.send(command)
     }

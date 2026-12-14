@@ -13,6 +13,7 @@ export interface MarkdownTabState {
     isEditMode: boolean;
     editViewMode: "plain" | "mixed" | "preview";
     editName: string;
+    useMathFont?: boolean;
     hasChanges: boolean;
     /** True for ~2 s after a successful save (to show "Saved" in the toolbar). */
     edited: boolean;

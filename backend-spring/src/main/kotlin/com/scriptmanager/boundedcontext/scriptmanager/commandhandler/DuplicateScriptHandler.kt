@@ -38,7 +38,8 @@ class DuplicateScriptHandler(
             command = source.command,
             showShell = source.showShell,
             locked = false,
-            isMarkdown = source.isMarkdown
+            isMarkdown = source.isMarkdown,
+            useMathFont = source.useMathFont
         )
 
         val saved = scriptRepository.save(copy)

@@ -2,6 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Bundled Computer Modern (CMU Serif) for math-mode markdown articles. */
+@font-face {
+    font-family: "Computer Modern Serif";
+    src: url("./assets/fonts/cmun/cmunrm.woff") format("woff");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Computer Modern Serif";
+    src: url("./assets/fonts/cmun/cmunbx.woff") format("woff");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Computer Modern Serif";
+    src: url("./assets/fonts/cmun/cmunti.woff") format("woff");
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Computer Modern Serif";
+    src: url("./assets/fonts/cmun/cmunbi.woff") format("woff");
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+}
+
 @keyframes toast-fade-in {
     from {
         opacity: 0;
@@ -213,4 +243,28 @@ mark.editor-search-mark {
 
 mark.editor-search-mark.active {
     background-color: rgba(255, 160, 0, 0.6);
+}
+
+/* Global inline MathJax SVG rules (overrides Tailwind Preflight's `svg { display: block }`) */
+mjx-container {
+    display: inline;
+}
+mjx-container[jax="SVG"] {
+    direction: ltr;
+}
+mjx-container > svg {
+    display: inline;
+    vertical-align: baseline;
+    overflow: visible;
+    min-height: 1px;
+    min-width: 1px;
+}
+mjx-container[display="true"] {
+    display: block;
+    text-align: center;
+    margin: 1em 0;
+}
+mjx-container[jax="SVG"] path[data-c],
+mjx-container[jax="SVG"] use[data-c] {
+    stroke-width: 3;
 }

@@ -56,6 +56,7 @@ data class ScriptSnapshot(
     val locked: Boolean? = false,
     val showShell: Boolean = false,
     val isMarkdown: Boolean = false,
+    val useMathFont: Boolean = false,
     val isEditing: Boolean = false,
     val createdAt: Double? = null,
     val createdAtHk: String? = null,
