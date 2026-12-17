@@ -48,6 +48,7 @@ export default function markdownHTMLTemplate(props: {
     #toc-sidebar-resize:hover { background: rgba(0,0,0,0.12); }
     h1, h2, h3, h4, h5, h6 { line-height: 1.35; }
     h1 { font-size: 2em; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 0.3em; margin-top: 0.67em; margin-bottom: 0.67em; }
+    .title-name-tag { display: inline-flex; align-items: center; vertical-align: middle; position: relative; top: -0.08em; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 0.6em; font-weight: 600; line-height: 1.3; padding: 0.16em 0.45em; margin-right: 0.45em; border-radius: 0.25em; background-color: #e5e7eb; color: #374151; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     h2 { font-size: 1.75em; font-weight: 700; border-bottom: 1px solid #d0d7de; padding-bottom: 0.2em; margin-top: 0.75em; margin-bottom: 0.5em; }
     h3 { font-size: 1.5em; font-weight: 600; margin-top: 0.75em; margin-bottom: 0.5em; }
     h4 { font-size: 1.25em; font-weight: 600; margin-top: 0.5em; margin-bottom: 0.5em; }
@@ -140,12 +141,33 @@ export default function markdownHTMLTemplate(props: {
       color: white;
     }
     @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       html, body { height: auto; overflow: visible; }
       #page { display: block; height: auto; overflow: visible; }
       #md-content { height: auto; overflow: visible; }
+      #md-content-inner { max-width: none; margin: 0; padding: 0; }
       #toc-sidebar { display: none !important; }
       body { font-size: 12px; }
+      pre { white-space: pre-wrap; word-break: break-word; overflow: visible; }
+      .code-block > pre { padding-right: 16px; }
+      tr, blockquote, img, mjx-container[display="true"] { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6 { break-after: avoid; }
       .code-copy-btn, #code-ctx, .code-copied-note { display: none !important; }
+      /* WebKit PDF printing inflates MathJax's stroke-width: 3 screen-hinting
+         outline on glyph paths/uses, making all LaTeX math render bold.
+         Adding an identity transform on inline SVGs also avoids WebKit's
+         integer-pixel baseline snapping during PDF output. */
+      mjx-container[jax="SVG"] path[data-c],
+      mjx-container[jax="SVG"] use[data-c] {
+        stroke: none !important;
+        stroke-width: 0 !important;
+      }
+      mjx-container:not([display="true"]) > svg {
+        transform: translateY(0);
+      }
       input[type="checkbox"] {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;

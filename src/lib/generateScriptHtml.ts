@@ -9,6 +9,7 @@ import rehypeStringify from "rehype-stringify";
 import { scriptApi } from "@/store/api/scriptApi";
 import { remarkDisplayMath } from "@/lib/remarkDisplayMath";
 import { renderInlineLatexToHtml } from "@/lib/inlineLatex";
+import { parseNameTags } from "@/lib/nameTag";
 import markdownHTMLTemplate from "@/app-component/ScriptsColumn/markdownHTMLTemplate";
 import type { AppDispatch } from "@/store/store";
 
@@ -253,6 +254,11 @@ export async function generateScriptHtml(
     });
 
     const useMathFont = options?.useMathFont ?? Boolean(script.useMathFont);
-    const titleHtml = renderInlineLatexToHtml(script.name);
+    const { tags, rest } = parseNameTags(script.name);
+    const tagsHtml = tags
+        .map((tag) => `<span class="title-name-tag">${escapeHtml(tag)}</span>`)
+        .join("");
+    const restHtml = rest ? renderInlineLatexToHtml(rest) : "";
+    const titleHtml = `${tagsHtml}${restHtml}`;
     return markdownHTMLTemplate({ scriptName: script.name, titleHtml, bodyHtml, useMathFont });
 }

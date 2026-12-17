@@ -6,7 +6,7 @@ import type { MarkdownTabState } from "@/store/slices/appSlice";
 import { useWindowWidth } from "@/hooks/useWindowWidth";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { AlignLeft, Columns2, Globe, Eye, Save, Sigma } from "lucide-react";
+import { AlignLeft, Columns2, Globe, Eye, Save, Sigma, FileText, Loader2 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { generateScriptHtml } from "@/lib/generateScriptHtml";
@@ -44,6 +44,7 @@ export default function MarkdownEditorToolbar({ scriptId, port }: Props) {
     const [updateMarkdown] = scriptApi.endpoints.updateMarkdownScript.useMutation();
 
     const [imagesDir, setImagesDir] = useState<string | null>(null);
+    const [isExportingPdf, setIsExportingPdf] = useState(false);
     const windowWidth = useWindowWidth();
 
     useEffect(() => {
@@ -73,6 +74,21 @@ export default function MarkdownEditorToolbar({ scriptId, port }: Props) {
             await invoke("write_and_open_html", { html });
         } catch (error) {
             console.error("Failed to open as HTML:", error);
+        }
+    };
+
+    const handleExportPdf = async () => {
+        if (!script?.id || isExportingPdf) return;
+        setIsExportingPdf(true);
+        try {
+            const html = await generateScriptHtml(script.id, dispatch, imagesDir ?? "", {
+                useMathFont,
+            });
+            await invoke("write_and_open_pdf", { html, title: script.name });
+        } catch (error) {
+            console.error("Failed to export as PDF:", error);
+        } finally {
+            setIsExportingPdf(false);
         }
     };
 
@@ -219,6 +235,19 @@ export default function MarkdownEditorToolbar({ scriptId, port }: Props) {
                     {edited ? "Saved" : hasChanges ? "Not Saved" : ""}
                 </span>
 
+                <Button
+                    variant="ghost"
+                    onClick={handleExportPdf}
+                    disabled={isExportingPdf}
+                    className="border-0 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-700 dark:hover:bg-neutral-600 dark:text-white"
+                >
+                    {isExportingPdf ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                        <FileText className="w-4 h-4" />
+                    )}
+                    PDF
+                </Button>
                 <Button
                     variant="ghost"
                     onClick={handleViewAsHtml}

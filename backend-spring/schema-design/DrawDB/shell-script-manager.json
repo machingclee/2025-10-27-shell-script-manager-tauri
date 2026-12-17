@@ -6,7 +6,7 @@
   "name": "shell-script-manager",
   "gistId": "",
   "loadedFromGistId": "",
-  "lastModified": "2026-12-13T09:53:13.777Z",
+  "lastModified": "2026-12-14T07:24:54.999Z",
   "tables": [
     {
       "id": "t1",
@@ -2213,7 +2213,7 @@
       "name": "Tagging",
       "x": 1176,
       "y": 1800,
-      "width": 904,
+      "width": 936,
       "height": 720,
       "color": "#f2fcf7"
     },
@@ -2232,17 +2232,17 @@
       "x": 1560,
       "y": 552,
       "width": 1584,
-      "height": 1440,
+      "height": 912,
       "color": "#f2fcf7"
     }
   ],
   "views": [],
   "sqlHeader": "",
   "pan": {
-    "x": 1388.04834015961,
-    "y": 2202.6489627785436
+    "x": 1423.358080833851,
+    "y": 1995.3318019200424
   },
-  "zoom": 0.952380952380952,
+  "zoom": 1.0499999999999996,
   "enums": [],
   "types": []
 }

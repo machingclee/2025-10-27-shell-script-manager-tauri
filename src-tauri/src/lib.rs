@@ -4,6 +4,8 @@
 #[macro_use]
 extern crate objc;
 
+mod pdf_export;
+
 use serde::Serialize;
 use serde_json;
 #[cfg(not(debug_assertions))]
@@ -675,6 +677,7 @@ pub fn run() {
             check_backend_health,
             get_backend_startup_status,
             write_and_open_html,
+            pdf_export::write_and_open_pdf,
             get_images_dir,
             save_pasted_image,
             read_clipboard_image,

@@ -1670,13 +1670,15 @@ const MarkdownPreviewer = React.memo(function MarkdownPreviewer({
                     "& ul > li:not(.task-list-item):not([data-toc-id])::before": {
                         content: '"•"',
                         position: "absolute",
-                        left: "-0.82em",
-                        top: "-0.385em",
-                        fontSize: "2em",
+                        left: useMathFont ? "-1.5em" : "-0.82em",
+                        top: useMathFont ? "-0.04em" : "-0.425em",
+                        fontSize: useMathFont ? "1em" : "2em",
                         lineHeight: LIST_ITEM_LINE_HEIGHT,
-                        // Pin to system sans-serif: `fontSize: 2em` is calibrated for the small
-                        // SF Pro/Segoe bullet; Computer Modern's U+2022 is already full-size.
-                        fontFamily: SYSTEM_UI_FONT_FAMILY,
+                        // In system sans-serif, `fontSize: 2em` is calibrated for the small
+                        // SF Pro/Segoe bullet. Computer Modern's U+2022 is already full-size
+                        // (0.39em) and sits slightly below the visual middle of mixed-case
+                        // text at `top: 0`, so `-0.04em` nudges it into alignment.
+                        fontFamily: useMathFont ? undefined : SYSTEM_UI_FONT_FAMILY,
                     },
                     "& li.task-list-item": { listStyleType: "none" },
                     "& li.task-list-item input[type='checkbox']": {
